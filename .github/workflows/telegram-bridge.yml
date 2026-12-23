@@ -1,0 +1,58 @@
+name: Telegram Bot Remote Control Bridge
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      send_menu:
+        description: "Send inline keyboard control menu to Telegram"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telegram-bridge
+  cancel-in-progress: false
+
+jobs:
+  poll-telegram:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore last update offset
+        uses: actions/cache/restore@v4
+        with:
+          path: .tg_bridge_state.json
+          key: tg-bridge-offset-${{ github.run_id }}
+          restore-keys: |
+            tg-bridge-offset-
+
+      - name: Poll Telegram commands & trigger Kaggle
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          SEND_MENU: ${{ github.event.inputs.send_menu }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID secrets — skipping."
+            exit 0
+          fi
+          ARGS="--once"
+          if [ "$SEND_MENU" = "true" ]; then
+            ARGS="--once --send-menu"
+          fi
+          python3 scripts/telegram_bridge.py $ARGS
+
+      - name: Save last update offset
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .tg_bridge_state.json
+          key: tg-bridge-offset-${{ github.run_id }}
