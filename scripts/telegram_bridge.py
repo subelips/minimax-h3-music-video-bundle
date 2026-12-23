@@ -37,6 +37,8 @@ NOTEBOOK_PATH = Path(
 UI_MODE = os.environ.get("UI_MODE", "fastapi").strip().lower()
 STATE_FILE = Path(os.environ.get("BRIDGE_STATE_FILE", ".tg_bridge_state.json"))
 
+WEB_UI_URL = os.environ.get("WEB_UI_URL", "https://subelips.github.io/minimax-h3-music-video-bundle/").strip()
+
 MENU_MARKUP = {
     "inline_keyboard": [
         [
@@ -44,7 +46,10 @@ MENU_MARKUP = {
             {"text": "🛑 Tắt Studio", "callback_data": "off"},
         ],
         [
+            {"text": "🌐 Mở Web UI", "url": WEB_UI_URL},
             {"text": "📊 Trạng thái", "callback_data": "status"},
+        ],
+        [
             {"text": "❓ Hướng dẫn", "callback_data": "help"},
         ],
     ]
