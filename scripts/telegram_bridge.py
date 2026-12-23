@@ -55,6 +55,35 @@ MENU_MARKUP = {
     ]
 }
 
+# Persistent menu pinned at the bottom of the Telegram chat screen
+REPLY_KEYBOARD_MARKUP = {
+    "keyboard": [
+        [{"text": "🚀 Bật Studio"}, {"text": "🛑 Tắt Studio"}],
+        [{"text": "📊 Trạng thái"}, {"text": "🌐 Mở Web UI"}],
+        [{"text": "❓ Hướng dẫn"}],
+    ],
+    "resize_keyboard": True,
+    "is_persistent": True,
+    "input_field_placeholder": "Chọn thao tác điều khiển Studio...",
+}
+
+BUTTON_ACTIONS = {
+    "🚀 bật studio": "on",
+    "🛑 tắt studio": "off",
+    "📊 trạng thái": "status",
+    "🌐 mở web ui": "webui",
+    "❓ hướng dẫn": "help",
+}
+
+BOT_COMMANDS = [
+    {"command": "on", "description": "Bật Kaggle GPU & mở FastAPI Studio"},
+    {"command": "off", "description": "Tắt Studio & đẩy bản idle"},
+    {"command": "status", "description": "Kiểm tra trạng thái Kaggle kernel"},
+    {"command": "url", "description": "Lấy link Web UI"},
+    {"command": "menu", "description": "Hiện lại menu điều khiển"},
+    {"command": "help", "description": "Hướng dẫn sử dụng"},
+]
+
 
 def tg_call(method, data=None, timeout=30):
     url = f"https://api.telegram.org/bot{TG_TOKEN}/{method}"
@@ -149,17 +178,40 @@ def kaggle_push(run_on_demand: bool):
         return json.loads(resp.read().decode("utf-8"))
 
 
+def register_commands():
+    try:
+        tg_call("setMyCommands", {"commands": BOT_COMMANDS}, timeout=15)
+    except Exception as exc:
+        print(f"[setMyCommands warning] {exc}", file=sys.stderr, flush=True)
+
+
+def send_pinned_keyboard():
+    body = {
+        "chat_id": ALLOWED_CHAT,
+        "text": "📌 Đã ghim menu điều khiển ở đáy màn hình.",
+        "reply_markup": REPLY_KEYBOARD_MARKUP,
+    }
+    try:
+        tg_call("sendMessage", body, timeout=20)
+    except Exception as exc:
+        print(f"[send_pinned_keyboard error] {exc}", file=sys.stderr, flush=True)
+
+
 def handle_action(action: str):
     owner, kernel = KAGGLE_SLUG.split("/", 1)
     if action in ("menu", "help", "start"):
+        send_pinned_keyboard()
         tg_send(
             "🎬 Bảng điều khiển MiniMax H3 FastAPI Studio\n"
             "Chọn nút bên dưới hoặc gửi lệnh:\n"
             "• /on — Bật Kaggle GPU & mở FastAPI Studio\n"
             "• /off — Tắt Studio (đẩy bản idle & giải phóng GPU)\n"
-            "• /status — Xem trạng thái Kaggle kernel",
+            "• /status — Xem trạng thái Kaggle kernel\n"
+            "• /url — Lấy link Web UI",
             with_menu=True,
         )
+    elif action in ("webui", "url"):
+        tg_send(f"🌐 Web UI:\n{WEB_UI_URL}", with_menu=True)
     elif action in ("status",):
         if not KAGGLE_TOKEN:
             tg_send("⚠️ Chưa cấu hình KAGGLE_API_TOKEN.")
@@ -233,10 +285,14 @@ def poll_once(timeout=1):
                 if chat_id != ALLOWED_CHAT:
                     continue
                 text = (msg.get("text") or "").strip()
+                low = text.lower()
+                if low in BUTTON_ACTIONS:
+                    handle_action(BUTTON_ACTIONS[low])
+                    continue
                 if not text.startswith("/"):
                     continue
                 cmd = text.split()[0].lstrip("/").split("@")[0].lower()
-                if cmd in ("on", "off", "stop", "stop_gpu", "start_gpu", "status", "menu", "help", "start"):
+                if cmd in ("on", "off", "stop", "stop_gpu", "start_gpu", "status", "menu", "help", "start", "url", "webui"):
                     handle_action(cmd)
         except Exception as exc:
             tg_send(f"❌ Lỗi xử lý lệnh: {exc}", with_menu=True)
@@ -249,10 +305,11 @@ def main():
         raise SystemExit("Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID.")
     parser = argparse.ArgumentParser()
     parser.add_argument("--once", action="store_true", help="Poll pending updates once and exit (for cron/Actions)")
-    parser.add_argument("--send-menu", action="store_true", help="Send inline keyboard control menu immediately")
+    parser.add_argument("--send-menu", action="store_true", help="Pin bottom keyboard, set commands, and send inline menu")
     args = parser.parse_args()
 
     if args.send_menu:
+        register_commands()
         handle_action("menu")
         if args.once:
             return
@@ -263,6 +320,7 @@ def main():
         return
 
     print(f"Telegram bridge running for chat {ALLOWED_CHAT} -> {KAGGLE_SLUG} (Ctrl+C to stop)")
+    register_commands()
     handle_action("menu")
     while True:
         try:
