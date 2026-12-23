@@ -72,7 +72,7 @@ jobs:
               "enableTpu": False,
               "enableInternet": True,
               "machineShape": "NvidiaTeslaT4",
-              "datasetDataSources": [],
+              "datasetDataSources": ["dangminhphuc/minimax-h3-models"],
               "competitionDataSources": [],
               "kernelDataSources": [],
               "modelDataSources": [],
