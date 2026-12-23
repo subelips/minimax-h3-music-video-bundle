@@ -198,11 +198,16 @@
     els.externalIframeLink.href = url;
     els.studioIframe.src = url;
 
+    const bgSubmitBtn = document.getElementById("bgSubmitBtn");
+    const bgHint = document.getElementById("bgHint");
+    if (bgSubmitBtn) bgSubmitBtn.disabled = false;
+    if (bgHint) bgHint.textContent = `Sẵn sàng gửi tới ${url}/api/generate`;
+
     if (probe.reachable) {
       setStatus("ok", "Đã kết nối");
       showFeedback(
         "ok",
-        "Backend đang phản hồi. Studio đã được nạp trực tiếp bên dưới (không cần đăng nhập)."
+        "Backend đang phản hồi. Bạn có thể gửi tác vụ chạy ngầm (đóng tab thoải mái) hoặc dùng Studio nhúng bên dưới."
       );
     } else {
       setStatus("err", "Không phản hồi");
@@ -224,9 +229,56 @@
     const savedUrl = localStorage.getItem(STORAGE_KEY_URL) || "";
     if (savedUrl) {
       els.backendUrl.value = savedUrl;
+      currentUrl = savedUrl;
+      const bgSubmitBtn = document.getElementById("bgSubmitBtn");
+      const bgHint = document.getElementById("bgHint");
+      if (bgSubmitBtn) bgSubmitBtn.disabled = false;
+      if (bgHint) bgHint.textContent = `Sẵn sàng gửi tới ${savedUrl}/api/generate`;
+    }
+    const lastJob = localStorage.getItem("h3_studio_last_job");
+    const bgFeedback = document.getElementById("bgFeedback");
+    if (lastJob && bgFeedback) {
+      bgFeedback.hidden = false;
+      bgFeedback.className = "feedback ok";
+      bgFeedback.textContent = `Tác vụ chạy ngầm gần nhất: #${lastJob}. Kiểm tra Telegram Bot để nhận video kết quả.`;
     }
     renderHistory();
     updateActionButtons();
+  }
+
+  const bgJobForm = document.getElementById("bgJobForm");
+  if (bgJobForm) {
+    bgJobForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const bgFeedback = document.getElementById("bgFeedback");
+      const bgSubmitBtn = document.getElementById("bgSubmitBtn");
+      if (!currentUrl) {
+        bgFeedback.hidden = false;
+        bgFeedback.className = "feedback err";
+        bgFeedback.textContent = "Vui lòng nhập và kết nối URL Tunnel trước.";
+        return;
+      }
+      bgSubmitBtn.disabled = true;
+      bgFeedback.hidden = false;
+      bgFeedback.className = "feedback warn";
+      bgFeedback.textContent = "Đang tải file và gửi tác vụ chạy ngầm lên Kaggle...";
+      try {
+        const fd = new FormData(bgJobForm);
+        const notifyEl = document.getElementById("bgNotifyTelegram");
+        if (notifyEl && !notifyEl.checked) fd.set("notify_telegram", "false");
+        const res = await fetch(`${currentUrl}/api/generate`, { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Không thể gửi tác vụ.");
+        if (data.job_id) localStorage.setItem("h3_studio_last_job", data.job_id);
+        bgFeedback.className = "feedback ok";
+        bgFeedback.textContent = `✅ Đã nhận tác vụ chạy ngầm #${data.job_id || ""}. Bạn có thể đóng trình duyệt ngay — kết quả sẽ tự gửi về Telegram Bot khi hoàn tất.`;
+      } catch (err) {
+        bgFeedback.className = "feedback err";
+        bgFeedback.textContent = `❌ ${err.message || "Lỗi kết nối tới FastAPI backend."}`;
+      } finally {
+        bgSubmitBtn.disabled = false;
+      }
+    });
   }
 
   els.connectForm.addEventListener("submit", (e) => {

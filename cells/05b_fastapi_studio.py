@@ -114,17 +114,25 @@ if UI_MODE == "fastapi":
           <label>Shotlist tùy chỉnh (tùy chọn)</label>
           <textarea name="shotlist" rows="3" placeholder="# start | type | photo | scene"></textarea>
 
+          <label style="display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--tx);cursor:pointer">
+            <input type="checkbox" name="notify_telegram" value="true" checked style="width:auto" />
+            <span>Chạy ngầm &amp; tự gửi video kết quả về Telegram Bot khi xong</span>
+          </label>
+
           <div class="btns">
-            <button class="primary" type="submit" id="submitBtn">Bắt đầu render</button>
+            <button class="primary" type="submit" id="submitBtn">Gửi tác vụ chạy ngầm</button>
             <button class="secondary" type="button" id="refreshBtn">Làm mới trạng thái</button>
           </div>
+          <div id="bgBanner" style="display:none;margin-top:12px;padding:10px 12px;border-radius:8px;background:rgba(56,193,114,.12);border:1px solid rgba(56,193,114,.35);color:#b7f0cc;font-size:13px"></div>
         </form>
       </section>
 
       <section class="card">
-        <h2>Trạng thái & Kết quả</h2>
+        <h2>Trạng thái &amp; Kết quả</h2>
         <pre id="jobLog">Đang chờ tác vụ...</pre>
         <video id="preview" controls hidden></video>
+        <h2 style="margin-top:18px">Lịch sử tác vụ chạy ngầm</h2>
+        <ul class="vlist" id="historyList"></ul>
         <h2 style="margin-top:18px">Video đã tạo</h2>
         <ul class="vlist" id="videoList"></ul>
       </section>
@@ -151,18 +159,26 @@ if UI_MODE == "fastapi":
     }
     async function poll() {
       try {
-        const [jr, vr] = await Promise.all([fetch("/api/job"), fetch("/api/videos")]);
-        const j = await jr.json(); const v = await vr.json();
+        const [jr, vr, hr] = await Promise.all([fetch("/api/job"), fetch("/api/videos"), fetch("/api/history")]);
+        const j = await jr.json(); const v = await vr.json(); const h = await hr.json();
         const pill = $("statusPill");
-        pill.textContent = j.running ? "Đang render..." : (j.ready ? "Sẵn sàng" : "Đang khởi động");
+        pill.textContent = j.running ? "Đang chạy ngầm..." : (j.ready ? "Sẵn sàng" : "Đang khởi động");
         pill.className = "pill " + (j.running ? "warn" : (j.ready ? "ok" : ""));
         $("submitBtn").disabled = Boolean(j.running);
-        $("jobLog").textContent = (j.status || "Ready.") + (j.shotlist ? "\n\n--- SHOTLIST ---\n" + j.shotlist : "");
+        $("jobLog").textContent = (j.job_id ? `[#${j.job_id}] ` : "") + (j.status || "Ready.") + (j.shotlist ? "\n\n--- SHOTLIST ---\n" + j.shotlist : "");
         if (j.video_url) {
           const pv = $("preview");
           if (pv.getAttribute("data-src") !== j.video_url) {
             pv.src = j.video_url; pv.setAttribute("data-src", j.video_url); pv.hidden = false;
           }
+        }
+        const hl = $("historyList"); hl.innerHTML = "";
+        for (const item of h.jobs || []) {
+          const li = document.createElement("li");
+          li.style.fontSize = "12.5px";
+          li.style.color = "var(--mut)";
+          li.textContent = `#${item.job_id} · ${item.status} · ${item.created_at}` + (item.telegram_sent ? " · TG ✓" : "");
+          hl.appendChild(li);
         }
         const ul = $("videoList"); ul.innerHTML = "";
         for (const item of v.videos || []) {
@@ -178,9 +194,17 @@ if UI_MODE == "fastapi":
       e.preventDefault();
       $("submitBtn").disabled = true;
       const fd = new FormData(e.target);
+      if (!e.target.notify_telegram.checked) fd.set("notify_telegram", "false");
       const r = await fetch("/api/generate", { method:"POST", body:fd });
       const d = await r.json();
-      if (!r.ok) { alert(d.detail || "Không thể bắt đầu render"); $("submitBtn").disabled = false; }
+      if (!r.ok) {
+        alert(d.detail || "Không thể bắt đầu render");
+        $("submitBtn").disabled = false;
+      } else {
+        const b = $("bgBanner");
+        b.style.display = "block";
+        b.textContent = `✅ Đã nhận tác vụ chạy ngầm #${d.job_id}. Bạn có thể đóng tab/trình duyệt ngay — kết quả sẽ tự gửi về Telegram Bot khi hoàn tất.`;
+      }
       poll();
     });
     $("refreshBtn").addEventListener("click", poll);
@@ -240,6 +264,25 @@ if UI_MODE == "fastapi":
             "max_seconds": LIPSYNC_MAX_SECONDS,
         }
 
+    HISTORY_FILE = WORK_ROOT / "job_history.json"
+    JOB_HISTORY = []
+    if HISTORY_FILE.exists():
+        try:
+            JOB_HISTORY = json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            JOB_HISTORY = []
+    CURRENT_JOB_ID = {"id": None}
+
+    def _save_history():
+        try:
+            HISTORY_FILE.write_text(json.dumps(JOB_HISTORY[:30], ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            pass
+
+    @api.get("/api/history")
+    def get_history():
+        return {"jobs": JOB_HISTORY[:30]}
+
     @api.get("/api/job")
     def get_job():
         video_path = JOB.get("video")
@@ -247,6 +290,7 @@ if UI_MODE == "fastapi":
         if video_path and Path(video_path).exists():
             video_url = f"/api/videos/{Path(video_path).name}"
         return {
+            "job_id": CURRENT_JOB_ID["id"],
             "ready": bool(STATE.get("ready")),
             "running": bool(JOB.get("running")),
             "kind": JOB.get("kind"),
@@ -296,6 +340,7 @@ if UI_MODE == "fastapi":
         steps_label: str = Form(list(STEP_CHOICES)[0]),
         seed: int = Form(42),
         attention_label: str = Form(list(ATTENTION_CHOICES)[0]),
+        notify_telegram: bool = Form(True),
     ):
         if JOB.get("running"):
             raise HTTPException(status_code=409, detail="Đang có tác vụ render khác chạy.")
@@ -307,17 +352,60 @@ if UI_MODE == "fastapi":
         b2_path = _save_upload(b2, "b2")
         b3_path = _save_upload(b3, "b3")
 
+        job_id = time.strftime("%H%M%S")
+        CURRENT_JOB_ID["id"] = job_id
+        entry = {
+            "job_id": job_id,
+            "created_at": time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()),
+            "status": "Đang chạy ngầm",
+            "settings": f"{res} · {aspect} · {steps_label} · {language}",
+            "notify_telegram": bool(notify_telegram),
+            "telegram_sent": False,
+            "video_url": None,
+        }
+        JOB_HISTORY.insert(0, entry)
+        _save_history()
+
+        def _bg_runner(*args):
+            try:
+                mv_worker(*args)
+                vp = JOB.get("video")
+                if vp and Path(vp).exists():
+                    entry["video_url"] = f"/api/videos/{Path(vp).name}"
+                    entry["status"] = "Hoàn tất"
+                    if notify_telegram and globals().get("TELEGRAM_BOT_TOKEN") and globals().get("TELEGRAM_CHAT_ID"):
+                        entry["telegram_sent"] = True
+                else:
+                    entry["status"] = str(JOB.get("status", "Lỗi"))[:120]
+            except Exception as exc:
+                entry["status"] = f"Lỗi: {exc}"[:120]
+            finally:
+                _save_history()
+
         started = _start(
             "mv",
-            mv_worker,
+            _bg_runner,
             song_path, lyrics, language, mix_label,
             p1_path, p2_path, p3_path, b1_path, b2_path, b3_path,
             world, shotlist, bool(music_guide), res, aspect, steps_label, seed, attention_label,
         )
         if not started:
+            JOB_HISTORY.pop(0)
+            _save_history()
             raise HTTPException(status_code=409, detail="Không thể khởi chạy tác vụ mới.")
-        tg_notify(f"▶️ Bắt đầu render qua FastAPI Studio\n{res} · {aspect} · {steps_label} · {language}")
-        return {"ok": True, "message": "Đã bắt đầu render."}
+        if notify_telegram:
+            tg_notify(
+                f"▶️ Đã nhận tác vụ chạy ngầm #{job_id}\n"
+                f"{res} · {aspect} · {steps_label} · {language}\n"
+                "Bạn có thể đóng Web UI — kết quả sẽ tự gửi về đây khi xong."
+            )
+        return {
+            "ok": True,
+            "job_id": job_id,
+            "background": True,
+            "notify_telegram": bool(notify_telegram),
+            "message": f"Đã nhận tác vụ chạy ngầm #{job_id}. Bạn có thể đóng trình duyệt ngay.",
+        }
 
     @api.post("/api/shutdown")
     def api_shutdown():

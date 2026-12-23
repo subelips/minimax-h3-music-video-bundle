@@ -161,6 +161,54 @@
       </div>
     </section>
 
+    <section class="panel" id="bgJobSection" aria-labelledby="bgJobHeading">
+      <div class="panel-header">
+        <h2 id="bgJobHeading">Gửi tác vụ chạy ngầm (tự gửi kết quả về Telegram)</h2>
+        <span class="panel-subtitle">Đóng trình duyệt vẫn chạy trên Kaggle GPU</span>
+      </div>
+      <form id="bgJobForm" class="connect-form">
+        <div class="field-row">
+          <div class="field">
+            <label for="bgSong">Bài hát (audio, bắt buộc)</label>
+            <input id="bgSong" name="song" type="file" accept="audio/*" required />
+          </div>
+          <div class="field">
+            <label for="bgP1">Ảnh ca sĩ chính (p1, bắt buộc)</label>
+            <input id="bgP1" name="p1" type="file" accept="image/*" required />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="bgB1">Ảnh ngoại cảnh / B-roll 1 (tùy chọn)</label>
+            <input id="bgB1" name="b1" type="file" accept="image/*" />
+          </div>
+          <div class="field">
+            <label for="bgLanguage">Ngôn ngữ</label>
+            <input id="bgLanguage" name="language" type="text" value="Vietnamese" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="bgWorld">Bối cảnh chung (world, tùy chọn)</label>
+            <input id="bgWorld" name="world" type="text" placeholder="Live-action cinematic music video..." />
+          </div>
+          <div class="field">
+            <label for="bgSeed">Seed (-1 = ngẫu nhiên)</label>
+            <input id="bgSeed" name="seed" type="text" value="42" />
+          </div>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="bgNotifyTelegram" name="notify_telegram" value="true" checked />
+          <span>Tự động gửi thông báo &amp; file video MP4 về Telegram Bot khi hoàn tất</span>
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="bgSubmitBtn" disabled>Gửi chạy ngầm</button>
+          <span class="field-hint" id="bgHint">Hãy kết nối URL FastAPI Tunnel ở trên để kích hoạt nút gửi.</span>
+        </div>
+        <div id="bgFeedback" class="feedback" role="status" aria-live="polite" hidden></div>
+      </form>
+    </section>
+
     <section class="viewer-section" id="viewerSection" aria-labelledby="viewerHeading" hidden>
       <div class="viewer-bar">
         <div class="viewer-title">
