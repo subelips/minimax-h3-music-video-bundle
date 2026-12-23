@@ -1,0 +1,11 @@
+{
+  "studioTitle": "H3 Music Video Studio",
+  "backendRepo": "https://github.com/subelips/minimax-h3-music-video-bundle",
+  "backendRepoRawNotebook": "https://raw.githubusercontent.com/subelips/minimax-h3-music-video-bundle/main/ultra-fast-minimax-h3-music-video-free-ai-music-kaggle-t4x2.ipynb",
+  "kaggleKernelOwner": "dangminhphuc",
+  "kaggleKernelSlug": "ultra-fast-minimax-h3-music-video",
+  "kaggleKernelUrl": "https://www.kaggle.com/code/dangminhphuc/ultra-fast-minimax-h3-music-video",
+  "defaultAccelerator": "GPU T4 x2",
+  "estimatedModelSize": "~42 GB",
+  "upstreamCredit": "TheBuildAI (cafermutluozkan)"
+}

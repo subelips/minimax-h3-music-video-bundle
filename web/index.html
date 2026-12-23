@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>H3 Music Video Studio — Web UI tĩnh (Không xác thực phiên)</title>
+  <meta name="description" content="Giao diện Web UI tĩnh kết nối trực tiếp tới backend Ultra Fast MiniMax H3 Music Video chạy on-demand theo kiểu Save & Run All trên Kaggle GPU T4 x2." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar" role="banner">
+    <div class="topbar-inner">
+      <a href="#top" class="brand" id="brandLink">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.8" />
+            <path d="M10 9.5L15.5 12L10 14.5V9.5Z" fill="currentColor" />
+          </svg>
+        </span>
+        <span class="brand-text">H3 Music Video Studio</span>
+      </a>
+
+      <nav class="topbar-nav" aria-label="Liên kết nhanh">
+        <div class="status-indicator" id="globalStatus" aria-live="polite">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Chờ kết nối</span>
+        </div>
+        <a id="navActions" class="nav-link" href="https://github.com/subelips/minimax-h3-music-video-bundle/actions/workflows/deploy-kaggle.yml" target="_blank" rel="noopener noreferrer">Gửi yêu cầu chạy</a>
+        <a id="navBackendRepo" class="nav-link" href="https://github.com/subelips/minimax-h3-music-video-bundle" target="_blank" rel="noopener noreferrer">Repo Backend</a>
+        <a id="navKaggleKernel" class="nav-link nav-link-primary" href="https://www.kaggle.com/code/dangminhphuc/ultra-fast-minimax-h3-music-video" target="_blank" rel="noopener noreferrer">Kaggle Kernel</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="page">
+    <section class="hero" aria-labelledby="heroHeading">
+      <div class="hero-copy">
+        <h1 id="heroHeading">MiniMax H3 Music Video — mở thẳng, chạy theo yêu cầu</h1>
+        <p class="hero-lead">
+          Web UI tĩnh kết nối trực tiếp tới backend <strong>Ultra Fast MiniMax H3</strong> trên Kaggle
+          <strong>GPU T4 x2</strong> không cần xác thực phiên. Notebook chạy theo chế độ
+          <strong>Save &amp; Run All (on-demand)</strong> — chỉ thực thi khi có yêu cầu kích hoạt.
+        </p>
+        <div class="hero-actions">
+          <a id="heroRunBtn" class="btn btn-primary" href="https://github.com/subelips/minimax-h3-music-video-bundle/actions/workflows/deploy-kaggle.yml" target="_blank" rel="noopener noreferrer">
+            Kích hoạt Save &amp; Run All
+          </a>
+          <a id="heroKaggleBtn" class="btn btn-ghost" href="https://www.kaggle.com/code/dangminhphuc/ultra-fast-minimax-h3-music-video" target="_blank" rel="noopener noreferrer">
+            Mở Kaggle Kernel
+          </a>
+        </div>
+      </div>
+
+      <dl class="hero-meta" aria-label="Thông tin backend">
+        <div class="meta-item">
+          <dt>Kaggle Backend</dt>
+          <dd class="mono" id="metaKaggleSlug">dangminhphuc/ultra-fast-minimax-h3-music-video</dd>
+        </div>
+        <div class="meta-item">
+          <dt>Chế độ chạy</dt>
+          <dd>Save &amp; Run All (Batch) — chỉ chạy khi <code>RUN_ON_DEMAND=1</code></dd>
+        </div>
+        <div class="meta-item">
+          <dt>Truy cập Studio</dt>
+          <dd>Mở trực tiếp qua Tunnel URL, không yêu cầu đăng nhập phiên</dd>
+        </div>
+        <div class="meta-item">
+          <dt>Phần cứng</dt>
+          <dd>GPU T4 x2 · Internet ON · ~42 GB model</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="workspace" aria-labelledby="connectHeading">
+      <div class="panel panel-connect">
+        <div class="panel-header">
+          <h2 id="connectHeading">Mở Studio trực tiếp</h2>
+          <span class="panel-subtitle">Không cần tài khoản / mật khẩu</span>
+        </div>
+
+        <form id="connectForm" class="connect-form" novalidate>
+          <div class="field">
+            <label for="backendUrl">URL Cloudflare Tunnel từ phiên Kaggle đang chạy</label>
+            <input
+              id="backendUrl"
+              name="backendUrl"
+              type="url"
+              inputmode="url"
+              placeholder="https://example-word.trycloudflare.com"
+              autocomplete="off"
+              spellcheck="false"
+              required
+            />
+            <span class="field-hint">
+              Lấy từ dòng <code>PUBLIC_URL=...</code> trong log hoặc file <code>tunnel_url.txt</code> ở mục Output của Kaggle.
+            </span>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="rememberUrl" checked />
+            <span>Lưu URL này vào lịch sử cục bộ trong trình duyệt</span>
+          </label>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="connectBtn">Kiểm tra &amp; Mở Studio</button>
+            <button type="button" class="btn btn-secondary" id="openNewTabBtn" disabled>Mở tab mới</button>
+            <button type="button" class="btn btn-ghost" id="clearBtn">Xóa</button>
+          </div>
+
+          <div id="feedbackBox" class="feedback" role="status" aria-live="polite" hidden></div>
+        </form>
+
+        <div class="history-section" id="historySection" hidden>
+          <div class="history-header">
+            <h3>URL gần đây</h3>
+            <button type="button" class="btn-link" id="clearHistoryBtn">Xóa lịch sử</button>
+          </div>
+          <ul id="historyList" class="history-list"></ul>
+        </div>
+      </div>
+
+      <div class="panel panel-guide">
+        <div class="panel-header">
+          <h2>Kích hoạt Save &amp; Run All</h2>
+          <span class="panel-subtitle">On-demand</span>
+        </div>
+
+        <ol class="steps-list">
+          <li>
+            <strong>Trạng thái mặc định: Idle (không tốn GPU)</strong>
+            <p>
+              Khi push hoặc save notebook bình thường (<code>RUN_ON_DEMAND=0</code>), toàn bộ cell nặng tự bỏ qua trong vài giây.
+            </p>
+          </li>
+          <li>
+            <strong>Gửi yêu cầu chạy khi cần dùng</strong>
+            <p>
+              Vào
+              <a id="guideActionsLink" href="https://github.com/subelips/minimax-h3-music-video-bundle/actions/workflows/deploy-kaggle.yml" target="_blank" rel="noopener noreferrer">GitHub Actions → Sync &amp; Deploy Backend</a>,
+              nhấn <em>Run workflow</em> với tùy chọn <code>run_on_demand: true</code>.
+            </p>
+          </li>
+          <li>
+            <strong>Lấy Tunnel URL &amp; mở ngay</strong>
+            <p>
+              Khi phiên Kaggle hoàn tất khởi tạo, lấy <code>PUBLIC_URL</code> từ log / output rồi dán vào khung bên trái để mở Studio ngay không cần đăng nhập.
+            </p>
+          </li>
+        </ol>
+
+        <div class="workflow-note">
+          <h3>Yêu cầu cấu hình 1 lần</h3>
+          <p>
+            Thêm secret <code>KAGGLE_API_TOKEN</code> vào
+            <em>Settings → Secrets and variables → Actions</em> của repo UI này để nút kích hoạt hoạt động tự động.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="viewer-section" id="viewerSection" aria-labelledby="viewerHeading" hidden>
+      <div class="viewer-bar">
+        <div class="viewer-title">
+          <h2 id="viewerHeading">Studio đang mở</h2>
+          <span class="mono viewer-url" id="viewerUrlLabel"></span>
+        </div>
+        <div class="viewer-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="reloadIframeBtn">Tải lại</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="fullscreenBtn">Toàn màn hình</button>
+          <a class="btn btn-primary btn-sm" id="externalIframeLink" href="#" target="_blank" rel="noopener noreferrer">Mở trực tiếp</a>
+          <button type="button" class="btn btn-ghost btn-sm" id="disconnectBtn">Đóng khung xem</button>
+        </div>
+      </div>
+      <p class="viewer-note">
+        Nếu trình duyệt chặn khung nhúng do header bảo mật từ Cloudflare hoặc Gradio, hãy nhấn <strong>Mở trực tiếp</strong>.
+      </p>
+      <div class="iframe-wrap" id="iframeWrap">
+        <iframe
+          id="studioIframe"
+          title="Ultra Fast MiniMax H3 Music Video Studio"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-popups"
+          referrerpolicy="no-referrer"
+        ></iframe>
+      </div>
+    </section>
+
+    <section class="stack-section" aria-labelledby="stackHeading">
+      <div class="section-header">
+        <h2 id="stackHeading">Thành phần kỹ thuật của Backend</h2>
+        <a href="https://github.com/subelips/minimax-h3-music-video-bundle" target="_blank" rel="noopener noreferrer">Xem mã nguồn đầy đủ</a>
+      </div>
+
+      <div class="table-wrap">
+        <table class="stack-table">
+          <thead>
+            <tr>
+              <th>Thành phần</th>
+              <th>Vai trò</th>
+              <th>Cấu hình</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono">RUN_ON_DEMAND Gate</td>
+              <td>Chỉ thực thi Save &amp; Run All khi có yêu cầu</td>
+              <td><code>RUN_ON_DEMAND=1</code> qua Actions / env</td>
+            </tr>
+            <tr>
+              <td class="mono">MiniMax H3 + pi-H3</td>
+              <td>Tạo video &amp; âm thanh lip-sync theo nhạc</td>
+              <td>INT8 ConvRot pruned, 2–4 steps</td>
+            </tr>
+            <tr>
+              <td class="mono">TheBuildAI H3 Engine</td>
+              <td>Chia 50 DiT blocks chạy song song trên 2 GPU T4</td>
+              <td><code>custom_nodes/thebuildai_h3_engine</code></td>
+            </tr>
+            <tr>
+              <td class="mono">ComfyUI + piFlow</td>
+              <td>Pipeline inference nền</td>
+              <td>ComfyUI v0.46.0 (pinned commit)</td>
+            </tr>
+            <tr>
+              <td class="mono">Demucs + faster-whisper</td>
+              <td>Tách vocal và căn lời theo thời gian thực</td>
+              <td><code>htdemucs</code>, word-level timestamps</td>
+            </tr>
+            <tr>
+              <td class="mono">Cloudflare Tunnel</td>
+              <td>Mở Studio trực tiếp không cần đăng nhập phiên</td>
+              <td>Ghi ra <code>tunnel_url.txt</code> &amp; <code>studio_status.json</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer" role="contentinfo">
+    <div class="footer-inner">
+      <p>
+        Backend:
+        <a href="https://github.com/subelips/minimax-h3-music-video-bundle" target="_blank" rel="noopener noreferrer">subelips/minimax-h3-music-video-bundle</a>
+        · Kaggle:
+        <a href="https://www.kaggle.com/code/dangminhphuc/ultra-fast-minimax-h3-music-video" target="_blank" rel="noopener noreferrer">dangminhphuc/ultra-fast-minimax-h3-music-video</a>
+      </p>
+      <p class="footer-credit">Credits notebook gốc: TheBuildAI (cafermutluozkan)</p>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

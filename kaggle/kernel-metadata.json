@@ -1,0 +1,16 @@
+{
+  "id": "dangminhphuc/ultra-fast-minimax-h3-music-video",
+  "title": "Ultra Fast MiniMax H3 Music Video",
+  "code_file": "ultra-fast-minimax-h3-music-video-free-ai-music-kaggle-t4x2.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": false,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}

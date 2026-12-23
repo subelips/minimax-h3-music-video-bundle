@@ -1,0 +1,109 @@
+name: Sync & Deploy Backend to Kaggle
+
+on:
+  workflow_dispatch:
+    inputs:
+      kernel_slug:
+        description: "Kaggle kernel slug (owner/slug)"
+        required: false
+        default: "dangminhphuc/ultra-fast-minimax-h3-music-video"
+      run_on_demand:
+        description: "Set true to execute Save & Run All immediately (consumes GPU quota). Set false to push idle."
+        type: boolean
+        required: false
+        default: true
+
+jobs:
+  deploy-kaggle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Push notebook to Kaggle via API
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          KERNEL_SLUG: ${{ github.event.inputs.kernel_slug || 'dangminhphuc/ultra-fast-minimax-h3-music-video' }}
+          RUN_ON_DEMAND: ${{ github.event.inputs.run_on_demand }}
+        run: |
+          if [ -z "$KAGGLE_API_TOKEN" ]; then
+            echo "Missing KAGGLE_API_TOKEN secret in repository settings."
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json, os, urllib.parse, urllib.request
+          from pathlib import Path
+
+          nb_path = Path("ultra-fast-minimax-h3-music-video-free-ai-music-kaggle-t4x2.ipynb")
+          nb = json.loads(nb_path.read_text())
+
+          run_flag = os.environ.get("RUN_ON_DEMAND", "false").strip().lower() in ("1", "true", "yes")
+          cell_lines = nb["cells"][2]["source"]
+          updated_lines = []
+          replaced = False
+          for line in cell_lines:
+              if line.startswith("RUN_ON_DEMAND ="):
+                  updated_lines.append(f'RUN_ON_DEMAND = {run_flag}\n')
+                  replaced = True
+              else:
+                  updated_lines.append(line)
+          if not replaced:
+              updated_lines.insert(0, f'RUN_ON_DEMAND = {run_flag}\n')
+          nb["cells"][2]["source"] = updated_lines
+
+          meta = nb.setdefault("metadata", {})
+          kmeta = meta.get("kaggle", {}) if isinstance(meta.get("kaggle"), dict) else {}
+          kmeta.pop("dockerImageVersionId", None)
+          kmeta["accelerator"] = "nvidiaTeslaT4"
+          kmeta["isGpuEnabled"] = True
+          kmeta["isInternetEnabled"] = True
+          meta["kaggle"] = kmeta
+
+          payload = {
+              "slug": os.environ["KERNEL_SLUG"],
+              "newTitle": "Ultra Fast MiniMax H3 Music Video",
+              "text": json.dumps(nb),
+              "language": "python",
+              "kernelType": "notebook",
+              "isPrivate": False,
+              "enableGpu": True,
+              "enableTpu": False,
+              "enableInternet": True,
+              "machineShape": "NvidiaTeslaT4",
+              "datasetDataSources": [],
+              "competitionDataSources": [],
+              "kernelDataSources": [],
+              "modelDataSources": [],
+              "categoryIds": [],
+          }
+          req = urllib.request.Request(
+              "https://www.kaggle.com/api/v1/kernels/push",
+              data=json.dumps(payload).encode("utf-8"),
+              headers={
+                  "Authorization": f"Bearer {os.environ['KAGGLE_API_TOKEN']}",
+                  "Content-Type": "application/json",
+              },
+              method="POST",
+          )
+          with urllib.request.urlopen(req, timeout=60) as resp:
+              body = resp.read().decode("utf-8")
+              print(f"RUN_ON_DEMAND={run_flag} -> HTTP {resp.status}")
+              print(body)
+              tg_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+              tg_chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+              if tg_token and tg_chat:
+                  data = json.loads(body)
+                  msg = (
+                      f"🚀 Đã kích hoạt Kaggle kernel: {os.environ['KERNEL_SLUG']}\n"
+                      f"Version: {data.get('versionNumber')} | RUN_ON_DEMAND={run_flag}\n"
+                      f"{data.get('url', '')}"
+                  )
+                  tg_req = urllib.request.Request(
+                      f"https://api.telegram.org/bot{tg_token}/sendMessage",
+                      data=urllib.parse.urlencode({"chat_id": tg_chat, "text": msg}).encode("utf-8"),
+                      method="POST",
+                  )
+                  urllib.request.urlopen(tg_req, timeout=20).read()
+          PY
