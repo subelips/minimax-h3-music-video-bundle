@@ -1343,186 +1343,187 @@ if WARM_UP:
 
 res_names, step_names, att_names = list(RESOLUTIONS), list(STEP_CHOICES), list(ATTENTION_CHOICES)
 
-with gr.Blocks(title="Ultra Fast H3 Music Video", theme=gr.themes.Soft()) as demo:
-    gr.HTML(HEADER_HTML)
-    seen = gr.State(0)
-    with gr.Tabs():
-        with gr.Tab("🎬 Music Video"):
-            with gr.Row():
-                with gr.Column(scale=6):
-                    with gr.Row():
-                        song = gr.Audio(type="filepath", sources=["upload"], label="🎵 The song (up to %d s)" % LIPSYNC_MAX_SECONDS)
-                        lyrics = gr.Textbox(label="📝 Lyrics (optional: used only if the transcript hears nothing)", lines=5)
-                    gr.Markdown("**🎤 The singer** (photo 1 is used most; 2 and 3 are other angles or places of the same singer)")
-                    with gr.Row():
-                        p1 = gr.Image(type="filepath", sources=["upload"], label="Singer photo 1")
-                        p2 = gr.Image(type="filepath", sources=["upload"], label="Singer photo 2 (optional)")
-                        p3 = gr.Image(type="filepath", sources=["upload"], label="Singer photo 3 (optional)")
-                    with gr.Accordion("🎞️ Story photos for the B-roll (optional: places, the singer walking, details)", open=False):
+if UI_MODE == "gradio":
+    with gr.Blocks(title="Ultra Fast H3 Music Video", theme=gr.themes.Soft()) as demo:
+        gr.HTML(HEADER_HTML)
+        seen = gr.State(0)
+        with gr.Tabs():
+            with gr.Tab("🎬 Music Video"):
+                with gr.Row():
+                    with gr.Column(scale=6):
                         with gr.Row():
-                            b1 = gr.Image(type="filepath", sources=["upload"], label="Story photo b1")
-                            b2 = gr.Image(type="filepath", sources=["upload"], label="Story photo b2")
-                            b3 = gr.Image(type="filepath", sources=["upload"], label="Story photo b3")
-                    world = gr.Textbox(label="🌍 World and style of the whole video (added to every shot)", lines=2,
-                                       value=DEFAULT_WORLD)
-                    with gr.Row():
-                        mix = gr.Radio(list(MIXES), value=list(MIXES)[1], label="🎭 Singing and story shots")
-                        language = gr.Dropdown(list(LANGUAGES), value="English", label="🗣️ Language of the song")
-                    analyze_btn = gr.Button("🔍 1. Analyze the song (vocals, beats, shots)", variant="secondary")
-                    shotlist = gr.Textbox(label="🎬 Shot list (edit anything: type A/B, photo, scene)", lines=14,
-                                          placeholder="Press 🔍 Analyze the song: the shots appear here.")
-                    with gr.Row():
-                        write_btn = gr.Button("✍️ 2. Write the scenes with AI (optional)")
-                        music_guide = gr.Checkbox(value=False, label="🧪 Story shots move with the music (experimental)")
-                with gr.Column(scale=4):
-                    steps = gr.Radio(step_names, value=step_names[0], label="🚀 Steps",
-                                     info="4 steps draw more detail and take about twice as long")
-                    res = gr.Dropdown(res_names, value=res_names[0], label="📐 Resolution")
-                    aspect = gr.Dropdown(ASPECTS, value=ASPECTS[0], label="Aspect ratio (use the photos' shape)")
-                    estimate = gr.Markdown(mv_estimate("", res_names[0], ASPECTS[0], step_names[0], att_names[0]))
-                    seed = gr.Number(value=-1, precision=0, label="🎲 Seed (-1 = random)")
-                    attention = gr.Radio(att_names, value=att_names[0], label="⚡ Attention",
-                                         info="Fast: Comfy Kitchen INT8 attention on the T4's tensor cores. Exact: FP16, slower.")
-                    with gr.Row():
-                        go_btn = gr.Button("🎬 3. Make the music video", variant="primary", size="lg")
-                        stop_btn = gr.Button("⏹ Stop")
-                    with gr.Row():
-                        remake_no = gr.Number(value=1, precision=0, label="Shot number", scale=1)
-                        remake_btn = gr.Button("🔁 Remake this shot (new seed)", scale=2)
-            with gr.Row():
-                with gr.Column(scale=6):
-                    out_video = gr.Video(label="Music video", interactive=False)
-                with gr.Column(scale=4):
-                    status = gr.Textbox(label="Status", interactive=False, lines=9)
-                    files = gr.File(label="Your videos (newest first) · download them before the session ends",
-                                    file_count="multiple", interactive=False, value=recent_files())
-            est_inputs = [shotlist, res, aspect, steps, attention]
-            for comp in est_inputs:
-                comp.change(mv_estimate, est_inputs, estimate)
-            analyze_btn.click(start_job("analyze", analyze_worker), [song, lyrics, language, mix, p1, p2, p3, b1, b2, b3],
-                              status)
-            write_btn.click(start_job("write", write_worker), [shotlist, world, seed], status)
-            go_btn.click(start_job("mv", mv_worker), [song, lyrics, language, mix, p1, p2, p3, b1, b2, b3, world, shotlist,
-                                                      music_guide, res, aspect, steps, seed, attention], status)
-            remake_btn.click(start_job("mv", remake_worker), [remake_no, shotlist, world], status)
-            stop_btn.click(stop_job, None, status)
-        with gr.Tab("❓ Help"):
-            gr.Markdown(HELP_MD)
-    gr.HTML(FOOTER_HTML)
-    timer = gr.Timer(2.0)
-    timer.tick(poll, [seen], [status, out_video, shotlist, files, seen])
+                            song = gr.Audio(type="filepath", sources=["upload"], label="🎵 The song (up to %d s)" % LIPSYNC_MAX_SECONDS)
+                            lyrics = gr.Textbox(label="📝 Lyrics (optional: used only if the transcript hears nothing)", lines=5)
+                        gr.Markdown("**🎤 The singer** (photo 1 is used most; 2 and 3 are other angles or places of the same singer)")
+                        with gr.Row():
+                            p1 = gr.Image(type="filepath", sources=["upload"], label="Singer photo 1")
+                            p2 = gr.Image(type="filepath", sources=["upload"], label="Singer photo 2 (optional)")
+                            p3 = gr.Image(type="filepath", sources=["upload"], label="Singer photo 3 (optional)")
+                        with gr.Accordion("🎞️ Story photos for the B-roll (optional: places, the singer walking, details)", open=False):
+                            with gr.Row():
+                                b1 = gr.Image(type="filepath", sources=["upload"], label="Story photo b1")
+                                b2 = gr.Image(type="filepath", sources=["upload"], label="Story photo b2")
+                                b3 = gr.Image(type="filepath", sources=["upload"], label="Story photo b3")
+                        world = gr.Textbox(label="🌍 World and style of the whole video (added to every shot)", lines=2,
+                                           value=DEFAULT_WORLD)
+                        with gr.Row():
+                            mix = gr.Radio(list(MIXES), value=list(MIXES)[1], label="🎭 Singing and story shots")
+                            language = gr.Dropdown(list(LANGUAGES), value="English", label="🗣️ Language of the song")
+                        analyze_btn = gr.Button("🔍 1. Analyze the song (vocals, beats, shots)", variant="secondary")
+                        shotlist = gr.Textbox(label="🎬 Shot list (edit anything: type A/B, photo, scene)", lines=14,
+                                              placeholder="Press 🔍 Analyze the song: the shots appear here.")
+                        with gr.Row():
+                            write_btn = gr.Button("✍️ 2. Write the scenes with AI (optional)")
+                            music_guide = gr.Checkbox(value=False, label="🧪 Story shots move with the music (experimental)")
+                    with gr.Column(scale=4):
+                        steps = gr.Radio(step_names, value=step_names[0], label="🚀 Steps",
+                                         info="4 steps draw more detail and take about twice as long")
+                        res = gr.Dropdown(res_names, value=res_names[0], label="📐 Resolution")
+                        aspect = gr.Dropdown(ASPECTS, value=ASPECTS[0], label="Aspect ratio (use the photos' shape)")
+                        estimate = gr.Markdown(mv_estimate("", res_names[0], ASPECTS[0], step_names[0], att_names[0]))
+                        seed = gr.Number(value=-1, precision=0, label="🎲 Seed (-1 = random)")
+                        attention = gr.Radio(att_names, value=att_names[0], label="⚡ Attention",
+                                             info="Fast: Comfy Kitchen INT8 attention on the T4's tensor cores. Exact: FP16, slower.")
+                        with gr.Row():
+                            go_btn = gr.Button("🎬 3. Make the music video", variant="primary", size="lg")
+                            stop_btn = gr.Button("⏹ Stop")
+                        with gr.Row():
+                            remake_no = gr.Number(value=1, precision=0, label="Shot number", scale=1)
+                            remake_btn = gr.Button("🔁 Remake this shot (new seed)", scale=2)
+                with gr.Row():
+                    with gr.Column(scale=6):
+                        out_video = gr.Video(label="Music video", interactive=False)
+                    with gr.Column(scale=4):
+                        status = gr.Textbox(label="Status", interactive=False, lines=9)
+                        files = gr.File(label="Your videos (newest first) · download them before the session ends",
+                                        file_count="multiple", interactive=False, value=recent_files())
+                est_inputs = [shotlist, res, aspect, steps, attention]
+                for comp in est_inputs:
+                    comp.change(mv_estimate, est_inputs, estimate)
+                analyze_btn.click(start_job("analyze", analyze_worker), [song, lyrics, language, mix, p1, p2, p3, b1, b2, b3],
+                                  status)
+                write_btn.click(start_job("write", write_worker), [shotlist, world, seed], status)
+                go_btn.click(start_job("mv", mv_worker), [song, lyrics, language, mix, p1, p2, p3, b1, b2, b3, world, shotlist,
+                                                          music_guide, res, aspect, steps, seed, attention], status)
+                remake_btn.click(start_job("mv", remake_worker), [remake_no, shotlist, world], status)
+                stop_btn.click(stop_job, None, status)
+            with gr.Tab("❓ Help"):
+                gr.Markdown(HELP_MD)
+        gr.HTML(FOOTER_HTML)
+        timer = gr.Timer(2.0)
+        timer.tick(poll, [seen], [status, out_video, shotlist, files, seen])
 
-demo.queue(default_concurrency_limit=4)
-demo.launch(server_name="127.0.0.1", server_port=UI_PORT,
-            share=False, inline=False, prevent_thread_lock=True, show_error=True, quiet=True,
-            allowed_paths=[str(GEN_DIR)])
+    demo.queue(default_concurrency_limit=4)
+    demo.launch(server_name="127.0.0.1", server_port=UI_PORT,
+                share=False, inline=False, prevent_thread_lock=True, show_error=True, quiet=True,
+                allowed_paths=[str(GEN_DIR)])
 
-time.sleep(2)
-try:
-    ui_code = requests.get(UI_URL + "/config", timeout=15).status_code
-    print(f"OK Gradio studio ready without authentication (HTTP {ui_code}).")
-except requests.RequestException as e:
-    demo.close()
-    stop_all()
-    raise RuntimeError(f"Gradio studio failed to answer locally: {e}")
-
-# ---- cloudflared (pinned version, SHA256-checked) ----
-cf_bin = WORK_ROOT / "cloudflared"
-if not cf_bin.exists() or hashlib.sha256(cf_bin.read_bytes()).hexdigest() != CLOUDFLARED_SHA256:
-    print(f"Downloading cloudflared {CLOUDFLARED_VERSION}...")
-    urllib.request.urlretrieve(CLOUDFLARED_URL, str(cf_bin))
-    if hashlib.sha256(cf_bin.read_bytes()).hexdigest() != CLOUDFLARED_SHA256:
-        cf_bin.unlink()
+    time.sleep(2)
+    try:
+        ui_code = requests.get(UI_URL + "/config", timeout=15).status_code
+        print(f"OK Gradio studio ready without authentication (HTTP {ui_code}).")
+    except requests.RequestException as e:
         demo.close()
         stop_all()
-        raise RuntimeError("cloudflared SHA256 mismatch: the download is not trustworthy, stopped.")
-    os.chmod(cf_bin, 0o755)
-tunnel_log = WORK_ROOT / "cloudflared.log"
-# trycloudflare sometimes refuses a new address for a while (HTTP 429, too many requests from Kaggle's shared IPs):
-# wait and ask again instead of throwing the warmed-up engine away.
-PUBLIC_URL, TUNNEL_WAITS = None, [0, 20, 40, 60, 90, 120]
-for attempt, wait in enumerate(TUNNEL_WAITS, start=1):
-    if wait:
-        print(f"cloudflared could not get an address (attempt {attempt - 1} of {len(TUNNEL_WAITS)}); trying again in {wait} s...")
-        time.sleep(wait)
-    TUNNEL = subprocess.Popen([str(cf_bin), "--no-autoupdate", "tunnel", "--protocol", "http2", "--url", UI_URL],
-                              stdout=open(tunnel_log, "w", encoding="utf-8"), stderr=subprocess.STDOUT)
-    (WORK_ROOT / "tunnel.pid").write_text(str(TUNNEL.pid))
-    t0 = time.time()
-    while time.time() - t0 < 120 and not PUBLIC_URL and TUNNEL.poll() is None:
-        time.sleep(2)
-        found = re.findall(r"https://(?!api\.)[\w-]+\.trycloudflare\.com", tunnel_log.read_text(errors="replace"))
-        PUBLIC_URL = found[0] if found else None
-    if PUBLIC_URL and TUNNEL.poll() is None:
-        break
-    PUBLIC_URL = None
-    if TUNNEL.poll() is None:
-        TUNNEL.terminate()
-        try:
-            TUNNEL.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            TUNNEL.kill()
-if not PUBLIC_URL:
-    demo.close()
-    stop_all()
-    raise RuntimeError("cloudflared could not get a public address after several tries. Last log:\n"
-                       + tunnel_log.read_text(errors="replace")[-600:])
-# A new trycloudflare address needs a little time before the internet can reach it: show the link only once it answers.
-print("Waiting for the public link to come online...", end="", flush=True)
-link_ok, t0 = False, time.time()
-while time.time() - t0 < 120 and not link_ok:
-    try:
-        link_ok = requests.get(PUBLIC_URL, timeout=10, allow_redirects=False).status_code in (200, 302, 401, 403)
-    except requests.RequestException:
-        pass
-    if not link_ok:
-        print(".", end="", flush=True)
-        time.sleep(5)
-print(" online." if link_ok else " not answering yet; it usually works a minute later.")
+        raise RuntimeError(f"Gradio studio failed to answer locally: {e}")
 
-# Save active tunnel metadata for Web UI / API status checks
-try:
-    out_dir = Path("/kaggle/working") if Path("/kaggle/working").exists() else WORK_ROOT
-    (out_dir / "tunnel_url.txt").write_text(PUBLIC_URL + "\n", encoding="utf-8")
-    (out_dir / "studio_status.json").write_text(json.dumps({
-        "status": "online" if link_ok else "starting",
-        "public_url": PUBLIC_URL,
-        "auth_required": False,
-        "run_type": os.environ.get("KAGGLE_KERNEL_RUN_TYPE", "Interactive"),
-        "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-    }, indent=2), encoding="utf-8")
-except Exception as _meta_err:
-    print("Could not write tunnel metadata:", _meta_err)
-
-print(f"\nPUBLIC_URL={PUBLIC_URL}")
-tg_notify(f"🎬 H3 Music Video Studio đã sẵn sàng!\nTunnel URL: {PUBLIC_URL}\n(Không cần đăng nhập phiên)")
-display(HTML(f"""
-<div style="border:2px solid #e8a84b;border-left:10px solid #e8a84b;border-radius:12px;padding:18px 24px;margin:14px 0;
-            background:rgba(232,168,75,.10);font-family:system-ui,'Segoe UI',sans-serif;">
-  <div style="font-size:20px;font-weight:800;">Ultra Fast H3 Music Video Studio is ready</div>
-  <div style="margin-top:8px;font-size:16px;"><a href="{PUBLIC_URL}" target="_blank"><b>Open the studio</b></a>
-    <span style="opacity:.7">(no password required — paste this URL into your static Web UI)</span></div>
-  <div style="margin-top:8px;">Tunnel URL: <code>{PUBLIC_URL}</code></div>
-  <div style="margin-top:8px;opacity:.8;">When you are done, <b>download your videos</b> first, then stop this session.</div>
-</div>"""))
-
-print("Studio is open (no session auth). Stop this cell/session to shut it down.")
-try:
-    while TUNNEL.poll() is None and (SERVER.poll() is None or JOB["running"]):   # a job restarts ComfyUI
-        time.sleep(30)
-    print("\nA process exited unexpectedly. End of the ComfyUI log:")
-    print(log_tail(80))
-except KeyboardInterrupt:
-    print("\nShutting down...")
-finally:
-    try:
+    # ---- cloudflared (pinned version, SHA256-checked) ----
+    cf_bin = WORK_ROOT / "cloudflared"
+    if not cf_bin.exists() or hashlib.sha256(cf_bin.read_bytes()).hexdigest() != CLOUDFLARED_SHA256:
+        print(f"Downloading cloudflared {CLOUDFLARED_VERSION}...")
+        urllib.request.urlretrieve(CLOUDFLARED_URL, str(cf_bin))
+        if hashlib.sha256(cf_bin.read_bytes()).hexdigest() != CLOUDFLARED_SHA256:
+            cf_bin.unlink()
+            demo.close()
+            stop_all()
+            raise RuntimeError("cloudflared SHA256 mismatch: the download is not trustworthy, stopped.")
+        os.chmod(cf_bin, 0o755)
+    tunnel_log = WORK_ROOT / "cloudflared.log"
+    # trycloudflare sometimes refuses a new address for a while (HTTP 429, too many requests from Kaggle's shared IPs):
+    # wait and ask again instead of throwing the warmed-up engine away.
+    PUBLIC_URL, TUNNEL_WAITS = None, [0, 20, 40, 60, 90, 120]
+    for attempt, wait in enumerate(TUNNEL_WAITS, start=1):
+        if wait:
+            print(f"cloudflared could not get an address (attempt {attempt - 1} of {len(TUNNEL_WAITS)}); trying again in {wait} s...")
+            time.sleep(wait)
+        TUNNEL = subprocess.Popen([str(cf_bin), "--no-autoupdate", "tunnel", "--protocol", "http2", "--url", UI_URL],
+                                  stdout=open(tunnel_log, "w", encoding="utf-8"), stderr=subprocess.STDOUT)
+        (WORK_ROOT / "tunnel.pid").write_text(str(TUNNEL.pid))
+        t0 = time.time()
+        while time.time() - t0 < 120 and not PUBLIC_URL and TUNNEL.poll() is None:
+            time.sleep(2)
+            found = re.findall(r"https://(?!api\.)[\w-]+\.trycloudflare\.com", tunnel_log.read_text(errors="replace"))
+            PUBLIC_URL = found[0] if found else None
+        if PUBLIC_URL and TUNNEL.poll() is None:
+            break
+        PUBLIC_URL = None
+        if TUNNEL.poll() is None:
+            TUNNEL.terminate()
+            try:
+                TUNNEL.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                TUNNEL.kill()
+    if not PUBLIC_URL:
         demo.close()
-    except Exception:
-        pass
-    stop_all()
-    for old in ("server.pid", "tunnel.pid"):
-        (WORK_ROOT / old).unlink(missing_ok=True)
-    log_fp.flush()
-    tg_notify("🛑 H3 Music Video Studio đã dừng. Link tunnel không còn hoạt động.")
-    print("Stopped. The link no longer works. Videos are in:", GEN_DIR)
-    print("To keep them, run the next cell (Step 6).")
+        stop_all()
+        raise RuntimeError("cloudflared could not get a public address after several tries. Last log:\n"
+                           + tunnel_log.read_text(errors="replace")[-600:])
+    # A new trycloudflare address needs a little time before the internet can reach it: show the link only once it answers.
+    print("Waiting for the public link to come online...", end="", flush=True)
+    link_ok, t0 = False, time.time()
+    while time.time() - t0 < 120 and not link_ok:
+        try:
+            link_ok = requests.get(PUBLIC_URL, timeout=10, allow_redirects=False).status_code in (200, 302, 401, 403)
+        except requests.RequestException:
+            pass
+        if not link_ok:
+            print(".", end="", flush=True)
+            time.sleep(5)
+    print(" online." if link_ok else " not answering yet; it usually works a minute later.")
+
+    # Save active tunnel metadata for Web UI / API status checks
+    try:
+        out_dir = Path("/kaggle/working") if Path("/kaggle/working").exists() else WORK_ROOT
+        (out_dir / "tunnel_url.txt").write_text(PUBLIC_URL + "\n", encoding="utf-8")
+        (out_dir / "studio_status.json").write_text(json.dumps({
+            "status": "online" if link_ok else "starting",
+            "public_url": PUBLIC_URL,
+            "auth_required": False,
+            "run_type": os.environ.get("KAGGLE_KERNEL_RUN_TYPE", "Interactive"),
+            "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        }, indent=2), encoding="utf-8")
+    except Exception as _meta_err:
+        print("Could not write tunnel metadata:", _meta_err)
+
+    print(f"\nPUBLIC_URL={PUBLIC_URL}")
+    tg_notify(f"🎬 H3 Music Video Studio đã sẵn sàng!\nTunnel URL: {PUBLIC_URL}\n(Không cần đăng nhập phiên)")
+    display(HTML(f"""
+    <div style="border:2px solid #e8a84b;border-left:10px solid #e8a84b;border-radius:12px;padding:18px 24px;margin:14px 0;
+                background:rgba(232,168,75,.10);font-family:system-ui,'Segoe UI',sans-serif;">
+      <div style="font-size:20px;font-weight:800;">Ultra Fast H3 Music Video Studio is ready</div>
+      <div style="margin-top:8px;font-size:16px;"><a href="{PUBLIC_URL}" target="_blank"><b>Open the studio</b></a>
+        <span style="opacity:.7">(no password required — paste this URL into your static Web UI)</span></div>
+      <div style="margin-top:8px;">Tunnel URL: <code>{PUBLIC_URL}</code></div>
+      <div style="margin-top:8px;opacity:.8;">When you are done, <b>download your videos</b> first, then stop this session.</div>
+    </div>"""))
+
+    print("Studio is open (no session auth). Stop this cell/session to shut it down.")
+    try:
+        while TUNNEL.poll() is None and (SERVER.poll() is None or JOB["running"]):   # a job restarts ComfyUI
+            time.sleep(30)
+        print("\nA process exited unexpectedly. End of the ComfyUI log:")
+        print(log_tail(80))
+    except KeyboardInterrupt:
+        print("\nShutting down...")
+    finally:
+        try:
+            demo.close()
+        except Exception:
+            pass
+        stop_all()
+        for old in ("server.pid", "tunnel.pid"):
+            (WORK_ROOT / old).unlink(missing_ok=True)
+        log_fp.flush()
+        tg_notify("🛑 H3 Music Video Studio đã dừng. Link tunnel không còn hoạt động.")
+        print("Stopped. The link no longer works. Videos are in:", GEN_DIR)
+        print("To keep them, run the next cell (Step 6).")

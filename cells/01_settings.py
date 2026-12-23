@@ -26,6 +26,7 @@ def _get_secret(name, default=""):
 
 TELEGRAM_BOT_TOKEN = _get_secret("TELEGRAM_BOT_TOKEN")
 TELEGRAM_CHAT_ID = _get_secret("TELEGRAM_CHAT_ID")
+UI_MODE = os.environ.get("UI_MODE", "fastapi").strip().lower()   # "fastapi" (default) or "gradio"
 COMFYUI_REPO, COMFYUI_COMMIT = "https://github.com/comfy-org/ComfyUI.git", "a277b5bf213e8a44fa34817b7770b54f86ef4cea"   # v0.46.0
 CUSTOM_NODES = [   # (folder, repo, commit)
     ("ComfyUI-piFlow", "https://github.com/Lakonik/ComfyUI-piFlow.git", "4355cc47944e3dbfb175d5f4be3f5af0cfdc08f1"),   # Apache-2.0

@@ -1,32 +1,45 @@
-name: Sync & Deploy Backend to Kaggle
+name: Remote Control Kaggle FastAPI Studio
 
 on:
   workflow_dispatch:
     inputs:
+      action:
+        description: "start = launch FastAPI Studio on Kaggle | stop = push idle to stop | status = check status"
+        type: choice
+        required: true
+        default: "start"
+        options:
+          - start
+          - stop
+          - status
+      ui_mode:
+        description: "Web UI mode inside notebook"
+        type: choice
+        required: false
+        default: "fastapi"
+        options:
+          - fastapi
+          - gradio
       kernel_slug:
         description: "Kaggle kernel slug (owner/slug)"
         required: false
         default: "dangminhphuc/ultra-fast-minimax-h3-music-video"
-      run_on_demand:
-        description: "Set true to execute Save & Run All immediately (consumes GPU quota). Set false to push idle."
-        type: boolean
-        required: false
-        default: true
 
 jobs:
-  deploy-kaggle:
+  control-kaggle:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Push notebook to Kaggle via API
+      - name: Execute remote action on Kaggle
         env:
+          ACTION: ${{ github.event.inputs.action }}
+          UI_MODE: ${{ github.event.inputs.ui_mode || 'fastapi' }}
+          KERNEL_SLUG: ${{ github.event.inputs.kernel_slug || 'dangminhphuc/ultra-fast-minimax-h3-music-video' }}
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          KERNEL_SLUG: ${{ github.event.inputs.kernel_slug || 'dangminhphuc/ultra-fast-minimax-h3-music-video' }}
-          RUN_ON_DEMAND: ${{ github.event.inputs.run_on_demand }}
         run: |
           if [ -z "$KAGGLE_API_TOKEN" ]; then
             echo "Missing KAGGLE_API_TOKEN secret in repository settings."
@@ -36,22 +49,67 @@ jobs:
           import json, os, urllib.parse, urllib.request
           from pathlib import Path
 
+          action = os.environ["ACTION"].strip().lower()
+          ui_mode = os.environ["UI_MODE"].strip().lower()
+          slug = os.environ["KERNEL_SLUG"].strip()
+          owner, kernel = slug.split("/", 1)
+          kaggle_token = os.environ["KAGGLE_API_TOKEN"]
+          tg_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+          tg_chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+
+          def tg_send(text):
+              if not tg_token or not tg_chat:
+                  return
+              req = urllib.request.Request(
+                  f"https://api.telegram.org/bot{tg_token}/sendMessage",
+                  data=urllib.parse.urlencode({"chat_id": tg_chat, "text": text}).encode("utf-8"),
+                  method="POST",
+              )
+              try:
+                  urllib.request.urlopen(req, timeout=20).read()
+              except Exception as e:
+                  print("Telegram warning:", e)
+
+          def kaggle_get(path):
+              req = urllib.request.Request(
+                  f"https://www.kaggle.com/api/v1/{path}",
+                  headers={"Authorization": f"Bearer {kaggle_token}"},
+              )
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  return json.loads(resp.read().decode("utf-8"))
+
+          if action == "status":
+              st = kaggle_get(f"kernels/status?userName={owner}&kernelSlug={kernel}")
+              msg = (
+                  f"📊 Kaggle status ({slug}): {st.get('status')}\n"
+                  f"Failure: {st.get('failureMessage') or 'none'}\n"
+                  f"https://www.kaggle.com/code/{slug}"
+              )
+              print(msg)
+              tg_send(msg)
+              raise SystemExit(0)
+
+          run_flag = (action == "start")
           nb_path = Path("ultra-fast-minimax-h3-music-video-free-ai-music-kaggle-t4x2.ipynb")
           nb = json.loads(nb_path.read_text())
 
-          run_flag = os.environ.get("RUN_ON_DEMAND", "false").strip().lower() in ("1", "true", "yes")
           cell_lines = nb["cells"][2]["source"]
-          updated_lines = []
-          replaced = False
+          updated = []
           for line in cell_lines:
               if line.startswith("RUN_ON_DEMAND ="):
-                  updated_lines.append(f'RUN_ON_DEMAND = {run_flag}\n')
-                  replaced = True
+                  updated.append(f"RUN_ON_DEMAND = {run_flag}\n")
+              elif line.startswith("UI_MODE ="):
+                  updated.append(f'UI_MODE = "{ui_mode}"\n')
               else:
-                  updated_lines.append(line)
-          if not replaced:
-              updated_lines.insert(0, f'RUN_ON_DEMAND = {run_flag}\n')
-          nb["cells"][2]["source"] = updated_lines
+                  updated.append(line)
+          nb["cells"][2]["source"] = updated
+
+          # Inject Telegram secrets ONLY into the ephemeral push payload if configured
+          if tg_token and tg_chat and run_flag:
+              nb["cells"][2]["source"].extend([
+                  f'\nif not TELEGRAM_BOT_TOKEN: TELEGRAM_BOT_TOKEN = {json.dumps(tg_token)}\n',
+                  f'if not TELEGRAM_CHAT_ID: TELEGRAM_CHAT_ID = {json.dumps(tg_chat)}\n',
+              ])
 
           meta = nb.setdefault("metadata", {})
           kmeta = meta.get("kaggle", {}) if isinstance(meta.get("kaggle"), dict) else {}
@@ -62,7 +120,7 @@ jobs:
           meta["kaggle"] = kmeta
 
           payload = {
-              "slug": os.environ["KERNEL_SLUG"],
+              "slug": slug,
               "newTitle": "Ultra Fast MiniMax H3 Music Video",
               "text": json.dumps(nb),
               "language": "python",
@@ -82,28 +140,19 @@ jobs:
               "https://www.kaggle.com/api/v1/kernels/push",
               data=json.dumps(payload).encode("utf-8"),
               headers={
-                  "Authorization": f"Bearer {os.environ['KAGGLE_API_TOKEN']}",
+                  "Authorization": f"Bearer {kaggle_token}",
                   "Content-Type": "application/json",
               },
               method="POST",
           )
           with urllib.request.urlopen(req, timeout=60) as resp:
-              body = resp.read().decode("utf-8")
-              print(f"RUN_ON_DEMAND={run_flag} -> HTTP {resp.status}")
-              print(body)
-              tg_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-              tg_chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
-              if tg_token and tg_chat:
-                  data = json.loads(body)
-                  msg = (
-                      f"🚀 Đã kích hoạt Kaggle kernel: {os.environ['KERNEL_SLUG']}\n"
-                      f"Version: {data.get('versionNumber')} | RUN_ON_DEMAND={run_flag}\n"
-                      f"{data.get('url', '')}"
-                  )
-                  tg_req = urllib.request.Request(
-                      f"https://api.telegram.org/bot{tg_token}/sendMessage",
-                      data=urllib.parse.urlencode({"chat_id": tg_chat, "text": msg}).encode("utf-8"),
-                      method="POST",
-                  )
-                  urllib.request.urlopen(tg_req, timeout=20).read()
+              data = json.loads(resp.read().decode("utf-8"))
+              icon = "🚀" if run_flag else "🛑"
+              msg = (
+                  f"{icon} GitHub Action [{action.upper()}] -> {slug}\n"
+                  f"Version: {data.get('versionNumber')} | UI: {ui_mode} | RUN_ON_DEMAND={run_flag}\n"
+                  f"{data.get('url', '')}"
+              )
+              print(msg)
+              tg_send(msg)
           PY

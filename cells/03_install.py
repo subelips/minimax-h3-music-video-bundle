@@ -346,7 +346,7 @@ writer_dir.mkdir(parents=True, exist_ok=True)
     "dir": str(COMFY_HOME / "models" / "LLM" / "qwen3-4b-instruct-2507")}))
 sh([sys.executable, "-m", "pip", "install", "-q", "-r", COMFY_HOME / "requirements.txt"])
 sh([sys.executable, "-m", "pip", "install", "-q", "huggingface_hub>=1.5,<2.0", "requests", "psutil", "pillow",
-    "nest_asyncio", "websocket-client", f"gradio=={GRADIO_VERSION}"])
+    "nest_asyncio", "websocket-client", "fastapi", "uvicorn", "python-multipart", f"gradio=={GRADIO_VERSION}"])
 
 def torch_info():
     r = subprocess.run([sys.executable, "-c", "import torch; print(torch.__version__ + '|' + str(torch.version.cuda))"],
