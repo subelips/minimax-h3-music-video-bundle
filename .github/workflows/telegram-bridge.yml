@@ -1,8 +1,7 @@
 name: Telegram Bot Remote Control Bridge
 
 on:
-  schedule:
-    - cron: "*/5 * * * *"
+  # Cron disabled because Cloudflare Worker webhook handles Telegram commands instantly.
   workflow_dispatch:
     inputs:
       send_menu:

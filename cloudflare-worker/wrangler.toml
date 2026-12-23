@@ -1,0 +1,16 @@
+name = "minimax-h3-tg-bot"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+GITHUB_REPO = "subelips/minimax-h3-music-video-bundle"
+WORKFLOW_FILE = "deploy-kaggle.yml"
+KAGGLE_SLUG = "dangminhphuc/ultra-fast-minimax-h3-music-video"
+WEB_UI_URL = "https://subelips.github.io/minimax-h3-music-video-bundle/"
+
+# Secrets (set via Cloudflare API / wrangler secret put — NEVER commit here):
+#   TELEGRAM_BOT_TOKEN
+#   TELEGRAM_CHAT_ID
+#   WEBHOOK_SECRET
+#   GITHUB_PAT
+#   KAGGLE_API_TOKEN

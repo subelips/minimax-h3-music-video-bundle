@@ -37,7 +37,7 @@ jobs:
           ACTION: ${{ github.event.inputs.action }}
           UI_MODE: ${{ github.event.inputs.ui_mode || 'fastapi' }}
           KERNEL_SLUG: ${{ github.event.inputs.kernel_slug || 'dangminhphuc/ultra-fast-minimax-h3-music-video' }}
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN || secrets.KAGGLE_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
