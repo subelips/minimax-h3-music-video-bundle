@@ -1,4 +1,4 @@
-# Step 5b - FastAPI Web UI + REST API + Telegram Remote Control (runs directly inside the notebook)
+# Step 5b - MiniMax H3 Music Video Studio Web UI + Telegram Remote Control (runs directly inside the notebook)
 # Activated when UI_MODE == "fastapi" (default). Uses cloudflared quick tunnel, no session auth.
 if UI_MODE == "fastapi":
     import hashlib
@@ -30,7 +30,7 @@ if UI_MODE == "fastapi":
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MiniMax H3 Music Video — FastAPI Studio</title>
+  <title>MiniMax H3 Music Video Studio</title>
   <style>
     :root { --bg:#0c0d10; --card:#14161b; --in:#0f1115; --bd:rgba(255,255,255,.09); --tx:#f3f4f6; --mut:#98a0ad; --ac:#e8a84b; --ok:#38c172; --err:#ef6161; }
     * { box-sizing: border-box; }
@@ -63,7 +63,7 @@ if UI_MODE == "fastapi":
   <div class="wrap">
     <header>
       <div>
-        <h1>MiniMax H3 Music Video — FastAPI Studio</h1>
+        <h1>MiniMax H3 Music Video Studio</h1>
         <small style="color:var(--mut)">Chạy trực tiếp trong Kaggle notebook · Không xác thực phiên · Điều khiển qua Telegram</small>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
@@ -209,7 +209,7 @@ if UI_MODE == "fastapi":
     });
     $("refreshBtn").addEventListener("click", poll);
     $("shutdownBtn").addEventListener("click", async () => {
-      if (!confirm("Dừng hẳn FastAPI server, ComfyUI và giải phóng GPU Kaggle?")) return;
+      if (!confirm("Dừng hẳn Studio, ComfyUI và giải phóng GPU Kaggle?")) return;
       await fetch("/api/shutdown", { method:"POST" });
       $("statusPill").textContent = "Đã gửi lệnh tắt";
     });
@@ -421,8 +421,8 @@ if UI_MODE == "fastapi":
     health_ok = requests.get(UI_URL + "/api/health", timeout=15).status_code == 200
     if not health_ok:
         stop_all()
-        raise RuntimeError("FastAPI server failed to respond locally.")
-    print(f"OK FastAPI Studio listening locally on {UI_URL}")
+        raise RuntimeError("Studio server failed to respond locally.")
+    print(f"OK Studio listening locally on {UI_URL}")
 
     # ---- cloudflared quick tunnel ----
     cf_bin = WORK_ROOT / "cloudflared"
@@ -476,7 +476,7 @@ if UI_MODE == "fastapi":
 
     print(f"\nPUBLIC_URL={PUBLIC_URL}")
     tg_notify(
-        f"🎬 FastAPI Studio đã sẵn sàng!\n"
+        f"🎬 MiniMax H3 Music Video Studio đã sẵn sàng!\n"
         f"URL: {PUBLIC_URL}\n\n"
         f"Lệnh điều khiển từ xa:\n"
         f"/status — xem trạng thái\n"
@@ -516,13 +516,13 @@ if UI_MODE == "fastapi":
                         continue
                     cmd = (msg.get("text") or "").strip().split()[0].lower().split("@")[0]
                     if cmd in ("/help", "/start"):
-                        tg_notify("Lệnh FastAPI Studio:\n/status — trạng thái\n/url — link Web UI\n/videos — video đã tạo\n/stop — tắt server")
+                        tg_notify("Lệnh điều khiển Studio:\n/status — trạng thái\n/url — link Web UI\n/videos — video đã tạo\n/stop — tắt server")
                     elif cmd == "/url":
                         tg_notify(f"🔗 Web UI URL:\n{PUBLIC_URL}")
                     elif cmd == "/status":
                         up = int(time.time() - FASTAPI_START_TS)
                         tg_notify(
-                            f"📊 Trạng thái FastAPI Studio\n"
+                            f"📊 Trạng thái Studio\n"
                             f"Uptime: {up // 60}m {up % 60}s\n"
                             f"Engine ready: {STATE.get('ready')}\n"
                             f"Running job: {JOB.get('running')}\n"
@@ -537,7 +537,7 @@ if UI_MODE == "fastapi":
                             lines = [f"- {p.name} ({p.stat().st_size / (1024*1024):.1f} MB)" for p in files[:15]]
                             tg_notify("🎞 Video đã tạo:\n" + "\n".join(lines))
                     elif cmd == "/stop":
-                        tg_notify("🛑 Đã nhận lệnh /stop — đang tắt FastAPI Studio, ComfyUI và Cloudflare Tunnel...")
+                        tg_notify("🛑 Đã nhận lệnh /stop — đang tắt Studio, ComfyUI và Cloudflare Tunnel...")
                         SHUTDOWN_EVENT.set()
                         return
             except Exception:
@@ -561,5 +561,5 @@ if UI_MODE == "fastapi":
         stop_all()
         for old in ("server.pid", "tunnel.pid"):
             (WORK_ROOT / old).unlink(missing_ok=True)
-        tg_notify("🛑 FastAPI Studio đã dừng hoàn toàn. GPU Kaggle đã được giải phóng.")
-        print("FastAPI Studio stopped cleanly. Videos are in:", GEN_DIR)
+        tg_notify("🛑 Studio đã dừng hoàn toàn. GPU Kaggle đã được giải phóng.")
+        print("Studio stopped cleanly. Videos are in:", GEN_DIR)

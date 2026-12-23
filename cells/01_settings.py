@@ -8,9 +8,9 @@ KAGGLE_SAVE_RUN = os.environ.get("KAGGLE_KERNEL_RUN_TYPE") == "Batch"
 RUN_ON_DEMAND = os.environ.get("RUN_ON_DEMAND", "0").strip().lower() in ("1", "true", "yes")
 if KAGGLE_SAVE_RUN and not RUN_ON_DEMAND:
     get_ipython().input_transformers_cleanup.append(lambda lines: ["pass\n"])
-    print("Kaggle Save & Run All: idle (no active request). Set RUN_ON_DEMAND=1 to execute the backend.")
+    print("Kaggle Save & Run All: idle (no active request). Set RUN_ON_DEMAND=1 to run the studio.")
 elif KAGGLE_SAVE_RUN and RUN_ON_DEMAND:
-    print("Kaggle Save & Run All: on-demand request detected (RUN_ON_DEMAND=1). Starting backend...")
+    print("Kaggle Save & Run All: on-demand request detected (RUN_ON_DEMAND=1). Starting studio...")
 
 # Optional Telegram Bot notifications & video delivery (NEVER hardcode tokens in git).
 # Configure via environment variables or Kaggle Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID.

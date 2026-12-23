@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>H3 Music Video Studio — Web UI tĩnh (Không xác thực phiên)</title>
-  <meta name="description" content="Giao diện Web UI tĩnh kết nối trực tiếp tới backend Ultra Fast MiniMax H3 Music Video chạy on-demand theo kiểu Save & Run All trên Kaggle GPU T4 x2." />
+  <meta name="description" content="Giao diện Web UI tĩnh kết nối trực tiếp tới Ultra Fast MiniMax H3 Music Video Studio chạy on-demand theo kiểu Save & Run All trên Kaggle GPU T4 x2." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -29,7 +29,7 @@
           <span id="statusText">Chờ kết nối</span>
         </div>
         <a id="navActions" class="nav-link" href="https://github.com/subelips/minimax-h3-music-video-bundle/actions/workflows/deploy-kaggle.yml" target="_blank" rel="noopener noreferrer">Gửi yêu cầu chạy</a>
-        <a id="navBackendRepo" class="nav-link" href="https://github.com/subelips/minimax-h3-music-video-bundle" target="_blank" rel="noopener noreferrer">Repo Backend</a>
+        <a id="navBackendRepo" class="nav-link" href="https://github.com/subelips/minimax-h3-music-video-bundle" target="_blank" rel="noopener noreferrer">Mã nguồn</a>
         <a id="navKaggleKernel" class="nav-link nav-link-primary" href="https://www.kaggle.com/code/dangminhphuc/ultra-fast-minimax-h3-music-video" target="_blank" rel="noopener noreferrer">Kaggle Kernel</a>
       </nav>
     </div>
@@ -40,7 +40,7 @@
       <div class="hero-copy">
         <h1 id="heroHeading">MiniMax H3 Music Video — mở thẳng, chạy theo yêu cầu</h1>
         <p class="hero-lead">
-          Web UI tĩnh kết nối trực tiếp tới backend <strong>Ultra Fast MiniMax H3</strong> trên Kaggle
+          Web UI tĩnh kết nối trực tiếp tới <strong>Ultra Fast MiniMax H3 Studio</strong> trên Kaggle
           <strong>GPU T4 x2</strong> không cần xác thực phiên. Notebook chạy theo chế độ
           <strong>Save &amp; Run All (on-demand)</strong> — chỉ thực thi khi có yêu cầu kích hoạt.
         </p>
@@ -54,9 +54,9 @@
         </div>
       </div>
 
-      <dl class="hero-meta" aria-label="Thông tin backend">
+      <dl class="hero-meta" aria-label="Thông tin Studio">
         <div class="meta-item">
-          <dt>Kaggle Backend</dt>
+          <dt>Kaggle Notebook</dt>
           <dd class="mono" id="metaKaggleSlug">dangminhphuc/ultra-fast-minimax-h3-music-video</dd>
         </div>
         <div class="meta-item">
@@ -139,7 +139,7 @@
             <strong>Gửi yêu cầu chạy khi cần dùng</strong>
             <p>
               Vào
-              <a id="guideActionsLink" href="https://github.com/subelips/minimax-h3-music-video-bundle/actions/workflows/deploy-kaggle.yml" target="_blank" rel="noopener noreferrer">GitHub Actions → Sync &amp; Deploy Backend</a>,
+              <a id="guideActionsLink" href="https://github.com/subelips/minimax-h3-music-video-bundle/actions/workflows/deploy-kaggle.yml" target="_blank" rel="noopener noreferrer">GitHub Actions → Remote Control Kaggle Studio</a>,
               nhấn <em>Run workflow</em> với tùy chọn <code>run_on_demand: true</code>.
             </p>
           </li>
@@ -203,7 +203,7 @@
         </label>
         <div class="form-actions">
           <button type="submit" class="btn btn-primary" id="bgSubmitBtn" disabled>Gửi chạy ngầm</button>
-          <span class="field-hint" id="bgHint">Hãy kết nối URL FastAPI Tunnel ở trên để kích hoạt nút gửi.</span>
+          <span class="field-hint" id="bgHint">Hãy kết nối URL Tunnel ở trên để kích hoạt nút gửi.</span>
         </div>
         <div id="bgFeedback" class="feedback" role="status" aria-live="polite" hidden></div>
       </form>
@@ -237,7 +237,7 @@
 
     <section class="stack-section" aria-labelledby="stackHeading">
       <div class="section-header">
-        <h2 id="stackHeading">Thành phần kỹ thuật của Backend</h2>
+        <h2 id="stackHeading">Thành phần kỹ thuật</h2>
         <a href="https://github.com/subelips/minimax-h3-music-video-bundle" target="_blank" rel="noopener noreferrer">Xem mã nguồn đầy đủ</a>
       </div>
 
@@ -290,7 +290,7 @@
   <footer class="footer" role="contentinfo">
     <div class="footer-inner">
       <p>
-        Backend:
+        Mã nguồn:
         <a href="https://github.com/subelips/minimax-h3-music-video-bundle" target="_blank" rel="noopener noreferrer">subelips/minimax-h3-music-video-bundle</a>
         · Kaggle:
         <a href="https://www.kaggle.com/code/dangminhphuc/ultra-fast-minimax-h3-music-video" target="_blank" rel="noopener noreferrer">dangminhphuc/ultra-fast-minimax-h3-music-video</a>

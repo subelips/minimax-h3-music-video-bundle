@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Telegram Bot remote controller for Kaggle MiniMax H3 FastAPI Studio.
 
-Allows turning the Kaggle GPU backend ON and OFF directly from Telegram
+Allows turning the Kaggle GPU Studio ON and OFF directly from Telegram
 without keeping a paid server running (works standalone 24/7 or with --once
 inside GitHub Actions cron).
 
@@ -76,7 +76,7 @@ BUTTON_ACTIONS = {
 }
 
 BOT_COMMANDS = [
-    {"command": "on", "description": "Bật Kaggle GPU & mở FastAPI Studio"},
+    {"command": "on", "description": "Bật Kaggle GPU & mở Studio"},
     {"command": "off", "description": "Tắt Studio & đẩy bản idle"},
     {"command": "status", "description": "Kiểm tra trạng thái Kaggle kernel"},
     {"command": "url", "description": "Lấy link Web UI"},
@@ -202,9 +202,9 @@ def handle_action(action: str):
     if action in ("menu", "help", "start"):
         send_pinned_keyboard()
         tg_send(
-            "🎬 Bảng điều khiển MiniMax H3 FastAPI Studio\n"
+            "🎬 Bảng điều khiển MiniMax H3 Music Video Studio\n"
             "Chọn nút bên dưới hoặc gửi lệnh:\n"
-            "• /on — Bật Kaggle GPU & mở FastAPI Studio\n"
+            "• /on — Bật Kaggle GPU & mở Studio\n"
             "• /off — Tắt Studio (đẩy bản idle & giải phóng GPU)\n"
             "• /status — Xem trạng thái Kaggle kernel\n"
             "• /url — Lấy link Web UI",
@@ -231,7 +231,7 @@ def handle_action(action: str):
             f"🚀 Đã kích hoạt Kaggle Studio!\n"
             f"Version: {res.get('versionNumber')} | UI: {UI_MODE}\n"
             f"Link kernel: {res.get('url', f'https://www.kaggle.com/code/{KAGGLE_SLUG}')}\n"
-            "Link FastAPI Web UI sẽ tự gửi về đây khi khởi động xong (~8–12 phút).",
+            "Link Web UI sẽ tự gửi về đây khi khởi động xong (~8–12 phút).",
             with_menu=True,
         )
     elif action in ("off", "stop", "stop_gpu"):

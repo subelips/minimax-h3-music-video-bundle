@@ -1,10 +1,10 @@
-name: Remote Control Kaggle FastAPI Studio
+name: Remote Control Kaggle Studio
 
 on:
   workflow_dispatch:
     inputs:
       action:
-        description: "start = launch FastAPI Studio on Kaggle | stop = push idle to stop | status = check status"
+        description: "start = launch Studio on Kaggle | stop = push idle to stop | status = check status"
         type: choice
         required: true
         default: "start"

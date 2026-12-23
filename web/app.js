@@ -207,7 +207,7 @@
       setStatus("ok", "Đã kết nối");
       showFeedback(
         "ok",
-        "Backend đang phản hồi. Bạn có thể gửi tác vụ chạy ngầm (đóng tab thoải mái) hoặc dùng Studio nhúng bên dưới."
+        "Studio đang phản hồi. Bạn có thể gửi tác vụ chạy ngầm (đóng tab thoải mái) hoặc dùng Studio nhúng bên dưới."
       );
     } else {
       setStatus("err", "Không phản hồi");
@@ -274,7 +274,7 @@
         bgFeedback.textContent = `✅ Đã nhận tác vụ chạy ngầm #${data.job_id || ""}. Bạn có thể đóng trình duyệt ngay — kết quả sẽ tự gửi về Telegram Bot khi hoàn tất.`;
       } catch (err) {
         bgFeedback.className = "feedback err";
-        bgFeedback.textContent = `❌ ${err.message || "Lỗi kết nối tới FastAPI backend."}`;
+        bgFeedback.textContent = `❌ ${err.message || "Lỗi kết nối tới Studio."}`;
       } finally {
         bgSubmitBtn.disabled = false;
       }
