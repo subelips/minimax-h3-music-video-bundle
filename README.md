@@ -28,7 +28,7 @@ Repository duy nhất (Private) chứa đầy đủ **mã nguồn notebook Kaggl
 ## Tính năng chính
 
 1. **Chạy on-demand (`Save & Run All`):** Mặc định `RUN_ON_DEMAND = 0` nên save/push không tốn quota GPU. Chạy workflow **Remote Control Kaggle Studio** với `run_on_demand: true` để kích hoạt thực thi trên Kaggle `GPU T4 x2`.
-2. **Không xác thực phiên:** Gradio Studio mở trực tiếp qua Cloudflare Quick Tunnel; Web UI trong `web/` không yêu cầu username/password.
+2. **Không xác thực phiên:** Web UI trong notebook mở trực tiếp qua Pinggy SSH Tunnel (`free.pinggy.io`, hỗ trợ tùy chọn `PINGGY_TOKEN`); trang tĩnh trong `web/` không yêu cầu username/password.
 3. **Thông báo & trả kết quả về Telegram Bot:** Tự đọc `TELEGRAM_BOT_TOKEN` & `TELEGRAM_CHAT_ID` từ biến môi trường / Kaggle Secrets / GitHub Secrets. Gửi thông báo khi Studio sẵn sàng, khi có lỗi, khi dừng, và tự đính kèm file `.mp4` (≤ 49 MB).
 
 ## Secrets cần cấu hình

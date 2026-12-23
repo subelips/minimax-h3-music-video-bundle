@@ -32,9 +32,10 @@ CUSTOM_NODES = [   # (folder, repo, commit)
     ("ComfyUI-piFlow", "https://github.com/Lakonik/ComfyUI-piFlow.git", "4355cc47944e3dbfb175d5f4be3f5af0cfdc08f1"),   # Apache-2.0
 ]
 GRADIO_VERSION = "5.50.0"
-CLOUDFLARED_VERSION = "2026.10.0"
-CLOUDFLARED_URL = f"https://github.com/cloudflare/cloudflared/releases/download/{CLOUDFLARED_VERSION}/cloudflared-linux-amd64"
-CLOUDFLARED_SHA256 = "d33ff2d14475178d2012c2c56beba87389ac5ded27649519f198a7d3134a99db"
+# Pinggy SSH tunnel settings (no binary download needed; uses built-in ssh client)
+PINGGY_HOST = os.environ.get("PINGGY_HOST", "free.pinggy.io").strip()
+PINGGY_PORT = int(os.environ.get("PINGGY_PORT", "443"))
+PINGGY_TOKEN = _get_secret("PINGGY_TOKEN")   # optional: set in Kaggle Secrets/env for longer/persistent tunnel
 
 COMFY_REPO_REV = "4b53a35191437de05370da548e59aeabe2a5a09a"   # Comfy-Org/MiniMax-H3
 PIH3_REV = "4a864589b0fac3d14768f932c930c4dcf1a17b56"         # Lakonik/pi-H3

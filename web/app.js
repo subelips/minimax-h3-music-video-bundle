@@ -146,7 +146,7 @@
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 9000);
     try {
-      // mode: "no-cors" avoids false CORS failures on Cloudflare Quick Tunnel endpoints.
+      // mode: "no-cors" avoids false CORS failures on Pinggy Tunnel endpoints.
       await fetch(url, {
         method: "GET",
         mode: "no-cors",
@@ -173,7 +173,7 @@
       return;
     }
     if (!url) {
-      showFeedback("err", "Vui lòng nhập URL Cloudflare Tunnel từ phiên Kaggle đang chạy.");
+      showFeedback("err", "Vui lòng nhập URL Pinggy Tunnel từ phiên Kaggle đang chạy.");
       return;
     }
 

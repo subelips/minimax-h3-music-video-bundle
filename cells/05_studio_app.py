@@ -1,4 +1,4 @@
-# Step 5 - Start Ultra Fast H3 Music Video Studio and open a public Cloudflare tunnel (no session authentication)
+# Step 5 - Start Ultra Fast H3 Music Video Studio and open a public Pinggy tunnel (no session authentication)
 # While this cell runs, the studio is open. Stop it with the square button to shut everything down.
 # Order: ComfyUI starts (private, 127.0.0.1) -> the studio page starts directly without login -> the public link opens.
 # ComfyUI itself is never exposed directly.
@@ -1427,32 +1427,44 @@ if UI_MODE == "gradio":
         stop_all()
         raise RuntimeError(f"Gradio studio failed to answer locally: {e}")
 
-    # ---- cloudflared (pinned version, SHA256-checked) ----
-    cf_bin = WORK_ROOT / "cloudflared"
-    if not cf_bin.exists() or hashlib.sha256(cf_bin.read_bytes()).hexdigest() != CLOUDFLARED_SHA256:
-        print(f"Downloading cloudflared {CLOUDFLARED_VERSION}...")
-        urllib.request.urlretrieve(CLOUDFLARED_URL, str(cf_bin))
-        if hashlib.sha256(cf_bin.read_bytes()).hexdigest() != CLOUDFLARED_SHA256:
-            cf_bin.unlink()
-            demo.close()
-            stop_all()
-            raise RuntimeError("cloudflared SHA256 mismatch: the download is not trustworthy, stopped.")
-        os.chmod(cf_bin, 0o755)
-    tunnel_log = WORK_ROOT / "cloudflared.log"
-    # trycloudflare sometimes refuses a new address for a while (HTTP 429, too many requests from Kaggle's shared IPs):
-    # wait and ask again instead of throwing the warmed-up engine away.
-    PUBLIC_URL, TUNNEL_WAITS = None, [0, 20, 40, 60, 90, 120]
+    # ---- Pinggy SSH tunnel (replaces Cloudflare Tunnel) ----
+    if not shutil.which("ssh"):
+        subprocess.run(["apt-get", "update", "-qq"], check=False)
+        subprocess.run(["apt-get", "install", "-y", "-qq", "openssh-client"], check=True)
+    tunnel_log = WORK_ROOT / "pinggy.log"
+    pinggy_token = globals().get("PINGGY_TOKEN", "").strip()
+    pinggy_host = globals().get("PINGGY_HOST", "free.pinggy.io").strip()
+    pinggy_port = int(globals().get("PINGGY_PORT", 443))
+    ssh_user = f"{pinggy_token}+http" if pinggy_token else "free"
+    PUBLIC_URL, TUNNEL_WAITS = None, [0, 10, 20, 40, 60]
     for attempt, wait in enumerate(TUNNEL_WAITS, start=1):
         if wait:
-            print(f"cloudflared could not get an address (attempt {attempt - 1} of {len(TUNNEL_WAITS)}); trying again in {wait} s...")
+            print(f"Pinggy could not get an address (attempt {attempt - 1} of {len(TUNNEL_WAITS)}); trying again in {wait} s...")
             time.sleep(wait)
-        TUNNEL = subprocess.Popen([str(cf_bin), "--no-autoupdate", "tunnel", "--protocol", "http2", "--url", UI_URL],
-                                  stdout=open(tunnel_log, "w", encoding="utf-8"), stderr=subprocess.STDOUT)
+        TUNNEL = subprocess.Popen(
+            [
+                "ssh",
+                "-p", str(pinggy_port),
+                "-o", "StrictHostKeyChecking=no",
+                "-o", "UserKnownHostsFile=/dev/null",
+                "-o", "ServerAliveInterval=30",
+                "-o", "ServerAliveCountMax=3",
+                "-o", "ExitOnForwardFailure=yes",
+                "-R", f"0:127.0.0.1:{UI_PORT}",
+                "-T",
+                f"{ssh_user}@{pinggy_host}",
+            ],
+            stdout=open(tunnel_log, "w", encoding="utf-8"),
+            stderr=subprocess.STDOUT,
+            stdin=subprocess.DEVNULL,
+        )
         (WORK_ROOT / "tunnel.pid").write_text(str(TUNNEL.pid))
         t0 = time.time()
-        while time.time() - t0 < 120 and not PUBLIC_URL and TUNNEL.poll() is None:
+        while time.time() - t0 < 60 and not PUBLIC_URL and TUNNEL.poll() is None:
             time.sleep(2)
-            found = re.findall(r"https://(?!api\.)[\w-]+\.trycloudflare\.com", tunnel_log.read_text(errors="replace"))
+            raw_log = tunnel_log.read_text(errors="replace")
+            clean_log = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", raw_log)
+            found = re.findall(r"https://[\w.-]+\.pinggy\.(?:link|io|online)", clean_log)
             PUBLIC_URL = found[0] if found else None
         if PUBLIC_URL and TUNNEL.poll() is None:
             break
@@ -1466,9 +1478,9 @@ if UI_MODE == "gradio":
     if not PUBLIC_URL:
         demo.close()
         stop_all()
-        raise RuntimeError("cloudflared could not get a public address after several tries. Last log:\n"
+        raise RuntimeError("Pinggy could not get a public address after several tries. Last log:\n"
                            + tunnel_log.read_text(errors="replace")[-600:])
-    # A new trycloudflare address needs a little time before the internet can reach it: show the link only once it answers.
+    # Wait briefly until the new Pinggy URL answers.
     print("Waiting for the public link to come online...", end="", flush=True)
     link_ok, t0 = False, time.time()
     while time.time() - t0 < 120 and not link_ok:

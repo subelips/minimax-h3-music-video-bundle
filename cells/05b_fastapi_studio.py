@@ -1,5 +1,5 @@
 # Step 5b - MiniMax H3 Music Video Studio Web UI + Telegram Remote Control (runs directly inside the notebook)
-# Activated when UI_MODE == "fastapi" (default). Uses cloudflared quick tunnel, no session auth.
+# Activated when UI_MODE == "fastapi" (default). Uses Pinggy SSH tunnel, no session auth.
 if UI_MODE == "fastapi":
     import hashlib
     import json
@@ -424,31 +424,44 @@ if UI_MODE == "fastapi":
         raise RuntimeError("Studio server failed to respond locally.")
     print(f"OK Studio listening locally on {UI_URL}")
 
-    # ---- cloudflared quick tunnel ----
-    cf_bin = WORK_ROOT / "cloudflared"
-    if not cf_bin.exists() or hashlib.sha256(cf_bin.read_bytes()).hexdigest() != CLOUDFLARED_SHA256:
-        print(f"Downloading cloudflared {CLOUDFLARED_VERSION}...")
-        urllib.request.urlretrieve(CLOUDFLARED_URL, str(cf_bin))
-        if hashlib.sha256(cf_bin.read_bytes()).hexdigest() != CLOUDFLARED_SHA256:
-            cf_bin.unlink()
-            stop_all()
-            raise RuntimeError("cloudflared SHA256 mismatch.")
-        os.chmod(cf_bin, 0o755)
-    tunnel_log = WORK_ROOT / "cloudflared.log"
+    # ---- Pinggy SSH tunnel (replaces Cloudflare Tunnel) ----
+    if not shutil.which("ssh"):
+        subprocess.run(["apt-get", "update", "-qq"], check=False)
+        subprocess.run(["apt-get", "install", "-y", "-qq", "openssh-client"], check=True)
+    tunnel_log = WORK_ROOT / "pinggy.log"
+    pinggy_token = globals().get("PINGGY_TOKEN", "").strip()
+    pinggy_host = globals().get("PINGGY_HOST", "free.pinggy.io").strip()
+    pinggy_port = int(globals().get("PINGGY_PORT", 443))
+    ssh_user = f"{pinggy_token}+http" if pinggy_token else "free"
     TUNNEL = None
-    for attempt, wait in enumerate([0, 20, 40, 60, 90, 120], start=1):
+    for attempt, wait in enumerate([0, 10, 20, 40, 60], start=1):
         if wait:
-            print(f"cloudflared retry {attempt} in {wait}s...")
+            print(f"Pinggy retry {attempt} in {wait}s...")
             time.sleep(wait)
         TUNNEL = subprocess.Popen(
-            [str(cf_bin), "--no-autoupdate", "tunnel", "--protocol", "http2", "--url", UI_URL],
-            stdout=open(tunnel_log, "w", encoding="utf-8"), stderr=subprocess.STDOUT,
+            [
+                "ssh",
+                "-p", str(pinggy_port),
+                "-o", "StrictHostKeyChecking=no",
+                "-o", "UserKnownHostsFile=/dev/null",
+                "-o", "ServerAliveInterval=30",
+                "-o", "ServerAliveCountMax=3",
+                "-o", "ExitOnForwardFailure=yes",
+                "-R", f"0:127.0.0.1:{UI_PORT}",
+                "-T",
+                f"{ssh_user}@{pinggy_host}",
+            ],
+            stdout=open(tunnel_log, "w", encoding="utf-8"),
+            stderr=subprocess.STDOUT,
+            stdin=subprocess.DEVNULL,
         )
         (WORK_ROOT / "tunnel.pid").write_text(str(TUNNEL.pid))
         t0 = time.time()
-        while time.time() - t0 < 120 and not PUBLIC_URL and TUNNEL.poll() is None:
+        while time.time() - t0 < 60 and not PUBLIC_URL and TUNNEL.poll() is None:
             time.sleep(2)
-            found = re.findall(r"https://(?!api\.)[\w-]+\.trycloudflare\.com", tunnel_log.read_text(errors="replace"))
+            raw_log = tunnel_log.read_text(errors="replace")
+            clean_log = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", raw_log)
+            found = re.findall(r"https://[\w.-]+\.pinggy\.(?:link|io|online)", clean_log)
             PUBLIC_URL = found[0] if found else None
         if PUBLIC_URL and TUNNEL.poll() is None:
             break
@@ -458,7 +471,8 @@ if UI_MODE == "fastapi":
     if not PUBLIC_URL:
         uvi_server.should_exit = True
         stop_all()
-        raise RuntimeError("cloudflared failed to allocate a public URL.")
+        tail = tunnel_log.read_text(errors="replace")[-600:] if tunnel_log.exists() else ""
+        raise RuntimeError(f"Pinggy failed to allocate a public URL. Last log:\n{tail}")
 
     # Save metadata
     try:
@@ -537,7 +551,7 @@ if UI_MODE == "fastapi":
                             lines = [f"- {p.name} ({p.stat().st_size / (1024*1024):.1f} MB)" for p in files[:15]]
                             tg_notify("🎞 Video đã tạo:\n" + "\n".join(lines))
                     elif cmd == "/stop":
-                        tg_notify("🛑 Đã nhận lệnh /stop — đang tắt Studio, ComfyUI và Cloudflare Tunnel...")
+                        tg_notify("🛑 Đã nhận lệnh /stop — đang tắt Studio, ComfyUI và Pinggy Tunnel...")
                         SHUTDOWN_EVENT.set()
                         return
             except Exception:
